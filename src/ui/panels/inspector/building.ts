@@ -312,6 +312,22 @@ export function renderBuildingInspector(p: PanelInstance, ctx: GameContext, id: 
           `Klienci w zasięgu: ${formatNumber(Math.round(people))} mieszk. · ` + reach.map((c) => `🏙️ ${c.city.name} ${formatPercent(c.share)}`).join(', '),
         ),
       );
+      // throughput: salesPerDay is shared by all products on the shelves
+      const days = Math.max(1, ctx.state.time.day - 1 + ctx.state.time.dayFraction);
+      let soldAll = 0;
+      for (const k in b.stats.soldMonth) soldAll += b.stats.soldMonth[k]!;
+      const perDay = soldAll / days;
+      const capDay = (def?.salesPerDay ?? 12) * Math.max(0, b.efficiency);
+      const lastUtil = b.stats.utilizationHistory.at(-1) ?? 0;
+      const full = capDay > 0 && (perDay >= capDay * 0.9 || lastUtil >= 0.9);
+      el.append(
+        h(
+          'div',
+          { class: full ? 'ig-warn ig-small' : 'ig-small ig-muted' },
+          `Obroty: ${formatNumber(perDay, 1)} / ok. ${formatNumber(capDay, 1)} szt. dziennie (wszystkie produkty razem)` +
+            (full ? ' — sklep sprzedaje na pełnych obrotach: postaw kolejny sklep albo go powiększ (+50%).' : ''),
+        ),
+      );
       for (const pid of def?.sells ?? []) {
         const dm = city.demand[pid];
         if (!dm) continue;
