@@ -14,6 +14,7 @@
 import type { DataRegistry } from '../data/registry';
 import type { ProductDef } from '../data/defs';
 import type { GameContext } from '../core/context';
+import { HOUSE_CAPACITY } from '../core/catchment';
 import { createCityRecord, cityPopulation } from '../core/entities';
 import { notify } from '../core/notify';
 import { createRng, hashSeed, rng } from '../core/rng';
@@ -41,8 +42,8 @@ import { ensureFairness } from './fairness';
 // Tunables
 // ============================================================================
 
-/** People housed per house tile by density level 0..5. */
-export const HOUSE_CAPACITY = [0, 60, 150, 320, 650, 1300] as const;
+/** People housed per house tile by density level 0..5 (shared with shop catchment in core). */
+export { HOUSE_CAPACITY };
 /** Grid spacing of city streets (2×2 house blocks between streets). */
 const STREET_SPACING = 3;
 const MAX_CITY_RADIUS = 40;

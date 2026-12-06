@@ -1,16 +1,20 @@
 /**
  * Sales (daily, part of the 'market' system):
- *  - shops sell to cities in reach (distance shop→city edge ≤ def.radius).
- *    Each day a city wants demand.monthly / 30 of every product (world owns
- *    `monthly` and `price`; we add to `suppliedMonth` and `shareByCompany`).
- *    Competing shops split it by attractiveness = quality, price factor,
- *    reputation, distance, green preference and `sales.*` modifiers.
+ *  - shops sell only to residents who live within def.radius of the shop
+ *    (house tiles, see core/catchment). Each day a city wants
+ *    demand.monthly / 30 of every product (world owns `monthly` and `price`;
+ *    we add to `suppliedMonth` and `shareByCompany`); a group of residents
+ *    gets its population share of that, split among the shops it can reach
+ *    by attractiveness = quality, price factor, reputation, distance, green
+ *    preference and `sales.*` modifiers. Residents out of every shop's reach
+ *    stay unserved.
  *  - export centers sell their storage abroad at market.exportPrice.
  *  - digital products (category 'digital') are sold straight from the
  *    producer's output to all cities' demand — no transport.
  */
 import type { GameContext } from '../core/context';
 import { DAYS_PER_MONTH } from '../core/constants';
+import { mayReach, residentPoints } from '../core/catchment';
 import { addMoney } from '../core/money';
 import type { Building, City, CityDemand, CompanyId, GameState, ProductId } from '../core/types';
 import { clamp, takeStock } from '../core/util';
@@ -30,28 +34,68 @@ export function localPrice(state: GameState, city: City | null, productId: Produ
   return state.market.products[productId]?.price ?? basePrice;
 }
 
-/** Distance from a shop center to the city edge. */
-function reach(b: Building, c: City): number {
-  return Math.max(0, Math.hypot(b.x + b.w / 2 - c.x, b.y + b.h / 2 - c.y) - c.radius);
-}
-
-/** Cities served by a shop (in reach), nearest first. */
-export function citiesInReach(state: GameState, b: Building, def: BuildingDef): City[] {
-  const r = def.radius ?? 8;
-  return Object.values(state.cities)
-    .filter((c) => reach(b, c) <= r)
-    .sort((a, z) => reach(b, a) - reach(b, z) || a.id - z.id);
-}
+/** Customer radius of a shop. */
+export const shopRadius = (def: BuildingDef): number => def.radius ?? 8;
 
 interface ShopRun {
   b: Building;
   def: BuildingDef;
+  cx: number;
+  cy: number;
+  r: number;
   left: number;
   rep: number;
   salesMod: number;
   pf: number;
   sold: number;
-  cities: City[];
+  stocked: boolean;
+  /** Residents (all cities) within reach. */
+  covered: number;
+}
+
+/**
+ * Residents of a city that can reach the same set of shops. Each group's
+ * share of city demand is split only among the shops that cover it.
+ */
+interface ReachGroup {
+  runs: ShopRun[];
+  /** Σ people × distance to each run (same order as runs). */
+  distSum: number[];
+  people: number;
+}
+
+/** Split a city's residents into groups by the set of shops they can reach. */
+function reachGroups(state: GameState, city: City, shops: ShopRun[]): ReachGroup[] {
+  const pts = residentPoints(state, city);
+  const groups = new Map<string, ReachGroup>();
+  const hit: number[] = [];
+  const dist: number[] = [];
+  for (let k = 0; k < pts.w.length; k++) {
+    const w = pts.w[k]!;
+    if (w <= 0) continue;
+    hit.length = 0;
+    dist.length = 0;
+    for (let s = 0; s < shops.length; s++) {
+      const run = shops[s]!;
+      const d = Math.hypot(pts.x[k]! - run.cx, pts.y[k]! - run.cy);
+      if (d > run.r) continue;
+      hit.push(s);
+      dist.push(d);
+    }
+    if (!hit.length) continue;
+    const key = hit.join(',');
+    let g = groups.get(key);
+    if (!g) {
+      g = { runs: hit.map((s) => shops[s]!), distSum: hit.map(() => 0), people: 0 };
+      groups.set(key, g);
+    }
+    g.people += w;
+    for (let j = 0; j < hit.length; j++) {
+      g.distSum[j] = g.distSum[j]! + w * dist[j]!;
+      g.runs[j]!.covered += w;
+    }
+  }
+  return [...groups.values()];
 }
 
 interface Acc {
@@ -110,40 +154,50 @@ function runShops(ctx: GameContext, acc: Acc): void {
     }
     const company = state.companies[b.owner];
     if (!company || company.bankrupt) continue;
-    const cities = citiesInReach(state, b, def);
     let stocked = false;
     for (const p in b.input) if (b.input[p]!.qty > 1e-6) stocked = true;
-    if (!cities.length) {
-      setStatus(ctx, b, 'noCustomers');
-      continue;
-    }
-    if (!stocked) {
-      setStatus(ctx, b, 'noInput');
-      continue;
-    }
-    setStatus(ctx, b, 'ok');
     const salesMod = buildingMod(state, b, def, 'sales');
     const run: ShopRun = {
       b,
       def,
+      cx: b.x + b.w / 2,
+      cy: b.y + b.h / 2,
+      r: shopRadius(def),
       left: (def.salesPerDay ?? 12) * Math.max(0, b.efficiency) * salesMod,
       rep: company.reputation,
       salesMod,
       pf: clamp(b.shop?.priceFactor ?? 1, 0.5, 2),
       sold: 0,
-      cities,
+      stocked,
+      covered: 0,
     };
     runs.push(run);
-    for (const c of cities) {
+    for (const c of Object.values(state.cities)) {
+      if (!mayReach(state, c, run.cx, run.cy, run.r)) continue;
       const list = byCity.get(c.id);
       if (list) list.push(run);
       else byCity.set(c.id, [run]);
     }
   }
+  // Residents per city grouped by the set of shops they can actually reach.
   const cityIds = [...byCity.keys()].sort((a, z) => a - z);
+  const groupsByCity = new Map<number, ReachGroup[]>();
+  for (const cid of cityIds) groupsByCity.set(cid, reachGroups(state, state.cities[cid]!, byCity.get(cid)!));
+  // Status: no residents in reach → noCustomers; empty shelves → noInput.
+  const active = new Set<ShopRun>();
+  for (const run of runs) {
+    if (run.covered < 0.5) setStatus(ctx, run.b, 'noCustomers');
+    else if (!run.stocked) setStatus(ctx, run.b, 'noInput');
+    else {
+      setStatus(ctx, run.b, 'ok');
+      active.add(run);
+    }
+  }
   for (const cid of cityIds) {
     const city = state.cities[cid]!;
-    const shops = byCity.get(cid)!;
+    const groups = groupsByCity.get(cid)!;
+    const pop = residentPoints(state, city).total;
+    if (!groups.length || pop <= 0) continue;
     const products = Object.keys(city.demand).sort();
     for (const p of products) {
       const d = city.demand[p]!;
@@ -151,49 +205,60 @@ function runShops(ctx: GameContext, acc: Acc): void {
       const pd = ctx.data.products[p];
       if (!pd) continue;
       const remaining = Math.max(0, d.monthly - d.suppliedMonth);
-      let want = Math.min(remaining, (d.monthly / DAYS_PER_MONTH) * 1.25);
+      const want = Math.min(remaining, (d.monthly / DAYS_PER_MONTH) * 1.25);
       if (want <= 1e-6) continue;
       const green = pd.green ? city.greenPreference : 0;
-      // two passes: split by attractiveness, then leftovers
-      for (let pass = 0; pass < 2 && want > 1e-6; pass++) {
-        const cand: { run: ShopRun; a: number; q: number }[] = [];
-        for (const run of shops) {
-          if (run.left <= 1e-6) continue;
-          const e = run.b.input[p];
-          if (!e || e.qty <= 1e-6) continue;
-          if (!run.def.sells?.includes(p)) continue;
-          if (run.b.shop?.assortment.length && !run.b.shop.assortment.includes(p)) continue;
-          const dist = reach(run.b, city);
-          const distF = 1 - 0.4 * clamp(dist / Math.max(1, run.def.radius ?? 8), 0, 1);
-          const qf = qualityPriceFactor(e.quality);
-          const a = (Math.pow(qf, 1.5) / (run.pf * run.pf)) * (0.6 + (0.8 * clamp(run.rep, 0, 100)) / 100) * run.salesMod * distF * (1 + green);
-          cand.push({ run, a: Math.max(1e-6, a), q: e.quality });
+      /** Units each shop sells in this city today (taken from stock once, below). */
+      const pending = new Map<ShopRun, number>();
+      const avail = (run: ShopRun): number => (run.b.input[p]?.qty ?? 0) - (pending.get(run) ?? 0);
+      for (const g of groups) {
+        // Only the residents of this group can shop here: their part of the city's demand.
+        let wantG = (want * g.people) / pop;
+        // two passes: split by attractiveness, then leftovers
+        for (let pass = 0; pass < 2 && wantG > 1e-6; pass++) {
+          const cand: { run: ShopRun; a: number }[] = [];
+          for (let j = 0; j < g.runs.length; j++) {
+            const run = g.runs[j]!;
+            if (!active.has(run) || run.left <= 1e-6) continue;
+            const e = run.b.input[p];
+            if (!e || avail(run) <= 1e-6) continue;
+            if (!run.def.sells?.includes(p)) continue;
+            if (run.b.shop?.assortment.length && !run.b.shop.assortment.includes(p)) continue;
+            const dist = g.distSum[j]! / Math.max(1e-9, g.people);
+            const distF = 1 - 0.4 * clamp(dist / Math.max(1, run.r), 0, 1);
+            const qf = qualityPriceFactor(e.quality);
+            const a = (Math.pow(qf, 1.5) / (run.pf * run.pf)) * (0.6 + (0.8 * clamp(run.rep, 0, 100)) / 100) * run.salesMod * distF * (1 + green);
+            cand.push({ run, a: Math.max(1e-6, a) });
+          }
+          if (!cand.length) break;
+          const total = cand.reduce((s, c) => s + c.a, 0);
+          let sold = 0;
+          for (const c of cand) {
+            const share = c.a / total;
+            const elastic = clamp(Math.pow(c.run.pf, -1.2), 0.2, 1.3);
+            const qty = Math.min(wantG * share * (pass === 0 ? elastic : 1), avail(c.run), c.run.left);
+            if (qty <= 1e-6) continue;
+            pending.set(c.run, (pending.get(c.run) ?? 0) + qty);
+            c.run.left -= qty;
+            sold += qty;
+          }
+          wantG -= sold;
+          if (sold <= 1e-6) break;
         }
-        if (!cand.length) break;
-        const total = cand.reduce((s, c) => s + c.a, 0);
-        let sold = 0;
-        for (const c of cand) {
-          const share = c.a / total;
-          const elastic = clamp(Math.pow(c.run.pf, -1.2), 0.2, 1.3);
-          const e = c.run.b.input[p]!;
-          const qty = Math.min(want * share * (pass === 0 ? elastic : 1), e.qty, c.run.left);
-          if (qty <= 1e-6) continue;
-          const taken = takeStock(c.run.b.input, p, qty);
-          const unit = localPrice(state, city, p, pd.basePrice) * c.run.pf * qualityPriceFactor(taken.quality) * (1 + 0.3 * green);
-          const revenue = Math.round(taken.qty * unit * 100) / 100;
-          c.run.left -= taken.qty;
-          c.run.sold += taken.qty;
-          sold += taken.qty;
-          recordSale(ctx, acc, c.run.b, city, d, p, taken.qty, revenue, taken.quality);
-        }
-        want -= sold;
-        if (sold <= 1e-6) break;
+      }
+      for (const [run, qty] of pending) {
+        const taken = takeStock(run.b.input, p, qty);
+        if (taken.qty <= 1e-9) continue;
+        const unit = localPrice(state, city, p, pd.basePrice) * run.pf * qualityPriceFactor(taken.quality) * (1 + 0.3 * green);
+        const revenue = Math.round(taken.qty * unit * 100) / 100;
+        run.sold += taken.qty;
+        recordSale(ctx, acc, run.b, city, d, p, taken.qty, revenue, taken.quality);
       }
     }
   }
   // utilization sample for shops
   const ext = econExt(state);
-  for (const run of runs) {
+  for (const run of active) {
     const cap = (run.def.salesPerDay ?? 12) * run.salesMod;
     const u = (ext.util[run.b.id] ??= [0, 0]);
     u[0] += cap > 0 ? clamp(run.sold / cap, 0, 1) : 0;

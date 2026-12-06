@@ -8,6 +8,7 @@
  * Placement goes through ctx.services.economy (checkPlacement / build).
  * Keys: R = rotate, Esc / right click = exit.
  */
+import { catchment } from '../../core/catchment';
 import { TILE_SIZE } from '../../core/constants';
 import type { GameContext } from '../../core/context';
 import { footprintSize, type PlaceCheck } from '../../core/entities';
@@ -355,15 +356,14 @@ function analyse(ctx: GameContext, d: BuildingDef, x: number, y: number, w: numb
     }
   }
   if (d.category === 'shop' && d.radius) {
-    let pop = 0;
-    let cities = 0;
-    for (const c of Object.values(st.cities)) {
-      if (Math.hypot(c.x - cx, c.y - cy) <= d.radius + c.radius) {
-        pop += cityPopulation(c);
-        cities++;
-      }
-    }
-    lines.push({ label: 'Klienci w zasięgu', value: cities ? `${formatNumber(pop)} mieszk. (${cities} miast)` : 'brak — postaw bliżej miasta', tone: cities ? 'pos' : 'neg' });
+    const reach = catchment(st, cx, cy, d.radius);
+    const pop = reach.reduce((s, c) => s + c.people, 0);
+    const where = reach.length === 1 ? `${formatPercent(reach[0]!.share)} miasta ${reach[0]!.city.name}` : `${reach.length} miast`;
+    lines.push({
+      label: 'Klienci w zasięgu',
+      value: pop >= 1 ? `${formatNumber(Math.round(pop))} mieszk. (${where})` : 'brak — postaw bliżej domów mieszkańców',
+      tone: pop >= 1 ? 'pos' : 'neg',
+    });
   }
 
   // nearby partners (suppliers of inputs / consumers of outputs), player first

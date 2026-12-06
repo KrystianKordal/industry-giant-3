@@ -8,6 +8,7 @@
  * setProfitEstimator() — otherwise the built-in estimate is used.
  */
 import type { GameContext } from '../core/context';
+import { cityCatchment } from '../core/catchment';
 import { cityPopulation } from '../core/entities';
 import type { BuildingDef, RecipeDef } from '../data/defs';
 import type { City, CityId, CompanyId, GameState, ProductId } from '../core/types';
@@ -326,7 +327,10 @@ export function estimateChain(
   } else {
     capital += ROAD_COST_PER_LINK * links;
   }
-  const unmet = unmetDemand(ctx, city, productId);
+  // A shop only reaches residents within its radius: best case, it stands in the city centre.
+  const pop = cityPopulation(city);
+  const reachShare = pop > 0 && shop.radius ? Math.min(1, cityCatchment(ctx.state, city, city.x + 0.5, city.y + 0.5, shop.radius) / pop) : 1;
+  const unmet = unmetDemand(ctx, city, productId) * reachShare;
   const soldPerMonth = Math.min(root.effPerDay * DAYS_PER_MONTH, unmet);
   const monthlyRevenue = soldPerMonth * price(ctx, productId, city.id);
   const profit = monthlyRevenue - monthlyCost;

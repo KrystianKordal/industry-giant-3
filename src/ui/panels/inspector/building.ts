@@ -4,6 +4,7 @@
  * efficiency, pollution, profit chart, shop/hub settings, routes, auto-connect,
  * enable/disable, priority, upgrades, demolish, acquisition of rival buildings.
  */
+import { catchment } from '../../../core/catchment';
 import type { GameContext } from '../../../core/context';
 import { addMoney } from '../../../core/money';
 import { formatMoney, formatNumber, formatPercent, formatSignedMoney } from '../../../core/format';
@@ -166,7 +167,7 @@ export function statusExplanation(ctx: GameContext, b: Building): string | null 
     case 'noDeposit':
       return 'Brak złoża pod budynkiem albo złoże się wyczerpało. Stawiaj kopalnie na złożach (nakładka 🗺️ Złoża).';
     case 'noCustomers':
-      return 'Brak klientów — sklep musi stać w zasięgu miasta, które ma popyt na jego towary.';
+      return 'Brak klientów — w promieniu sklepu nie ma domów mieszkańców. Postaw go bliżej zabudowy miasta.';
     case 'noPower':
       return 'Brak energii elektrycznej — zbuduj elektrownię albo zapewnij gotówkę na zakup prądu z sieci.';
     case 'damaged':
@@ -295,22 +296,32 @@ export function renderBuildingInspector(p: PanelInstance, ctx: GameContext, id: 
     const demand = dyn((el) => {
       const b = get();
       if (!b) return;
-      const city = b.cityId ? ctx.state.cities[b.cityId] : undefined;
-      if (!city) {
-        el.append(h('div', { class: 'ig-warn ig-small' }, '⚠ Sklep poza zasięgiem miasta — brak klientów.'));
+      const reach = def?.radius ? catchment(ctx.state, b.x + b.w / 2, b.y + b.h / 2, def.radius) : [];
+      const people = reach.reduce((s, c) => s + c.people, 0);
+      if (people < 1) {
+        el.append(h('div', { class: 'ig-warn ig-small' }, '⚠ W zasięgu sklepu nie mieszka nikt — brak klientów.'));
         return;
       }
-      el.append(h('div', { class: 'ig-small ig-muted' }, `Obsługuje: 🏙️ ${city.name}`));
+      const main = reach[0]!;
+      const city = main.city;
+      el.append(
+        h(
+          'div',
+          { class: 'ig-small ig-muted' },
+          `Klienci w zasięgu: ${formatNumber(Math.round(people))} mieszk. · ` + reach.map((c) => `🏙️ ${c.city.name} ${formatPercent(c.share)}`).join(', '),
+        ),
+      );
       for (const pid of def?.sells ?? []) {
         const dm = city.demand[pid];
         if (!dm) continue;
+        const reachable = dm.monthly * main.share;
         el.append(
           h(
             'div',
             { class: 'ig-demand-row' },
             h('span', null, productLabel(ctx, pid)),
             meter(dm.satisfaction, { color: goodColor(dm.satisfaction), width: 70, label: `Zaspokojenie popytu: ${formatPercent(dm.satisfaction)}` }),
-            h('span', { class: 'ig-small ig-muted' }, `sprzedano ${formatNumber(b.stats.soldMonth[pid] ?? 0)} / popyt ${formatNumber(dm.monthly)} · ${formatMoney(dm.price)}`),
+            h('span', { class: 'ig-small ig-muted' }, `sprzedano ${formatNumber(b.stats.soldMonth[pid] ?? 0)} / popyt w zasięgu ${formatNumber(reachable)} (miasto ${formatNumber(dm.monthly)}) · ${formatMoney(dm.price)}`),
           ),
         );
       }

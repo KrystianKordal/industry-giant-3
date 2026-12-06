@@ -105,7 +105,7 @@ export function analyse(ctx: GameContext, s: GameState): Tip[] {
     } else if (b.status === 'noWorkers') {
       tips.push({ id: `workers:${b.id}`, priority: 50, level: 'warning', title: 'Brak pracowników', text: `${bname(ctx, b)} nie ma pracowników — buduj bliżej miast albo podnieś płace.`, target: { kind: 'building', id: b.id }, cooldown: 60 });
     } else if (b.status === 'noCustomers') {
-      tips.push({ id: `customers:${b.id}`, priority: 45, title: 'Sklep bez klientów', text: `${bname(ctx, b)} nie ma klientów — sklepy muszą stać w zasięgu miasta.`, target: { kind: 'building', id: b.id }, cooldown: 90 });
+      tips.push({ id: `customers:${b.id}`, priority: 45, title: 'Sklep bez klientów', text: `${bname(ctx, b)} nie ma klientów — w jego promieniu nie mieszka nikt. Stawiaj sklepy wśród domów mieszkańców.`, target: { kind: 'building', id: b.id }, cooldown: 90 });
     }
     const ph = b.stats.profitHistory.slice(-3);
     // stations / warehouses / HQ / labs are cost centres by design — never suggest demolishing them
