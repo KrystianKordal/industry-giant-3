@@ -298,7 +298,7 @@ describe.skipIf(!LONG)('long-run (IG3_LONG=1)', () => {
     }
     expect(w.problems.slice(0, 20)).toEqual([]);
     expect(state.time.year).toBeGreaterThanOrEqual(endYear);
-  }, 1_800_000);
+  }, 3_600_000); // ~40 min for 180 years with ~800 vehicles at the end
 
   it('balance matrix: easy / normal / hard × 2 seeds, 15 years', () => {
     for (const diff of ['easy', 'normal', 'hard'] as const)
