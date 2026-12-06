@@ -64,6 +64,8 @@ export interface EconomyService {
   upgradeBuilding?(buildingId: BuildingId, upgradeId: string): ActionResult;
   /** OPTIONAL (economy): shop price multiplier 0.5..2 vs local price (lower = more customers). */
   setShopPrice?(buildingId: BuildingId, priceFactor: number): boolean;
+  /** OPTIONAL (economy): pay policy of a building with workers — wage multiplier vs the market wage (0.8..1.5, see core/morale). */
+  setPayLevel?(buildingId: BuildingId, level: number): boolean;
   /** OPTIONAL (economy): monthly R&D budget in zł (converted to research points, spent only while researching). */
   setResearchBudget?(companyId: CompanyId, amount: number): boolean;
   /** OPTIONAL (economy): queue a tech (missing prerequisites are queued first); starts at once if idle. */

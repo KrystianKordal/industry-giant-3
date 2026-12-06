@@ -22,6 +22,8 @@ export interface PersonalityDef {
   competeBias: number;
   /** Shop price factor (undercut < 1). */
   priceFactor: number;
+  /** Base pay policy (wage × level vs market, see core/morale). Raised when short of workers. */
+  payLevel: number;
   /** Minimal expected monthly ROI (profit / capital) for a new chain. */
   minRoi: number;
   /** Research priority (0..1). */
@@ -33,27 +35,27 @@ export interface PersonalityDef {
 export const PERSONALITIES: Record<AIPersonality, PersonalityDef> = {
   balanced: {
     id: 'balanced', name: 'Zrównoważony', description: 'Rozsądnie inwestuje i powoli się rozwija.',
-    tempo: 1, extraProjects: 0, reserve: 0.15, loanAppetite: 0.4, depthBias: 0, competeBias: 0, priceFactor: 1, minRoi: 0.008, research: 0.5, green: 0.2,
+    tempo: 1, extraProjects: 0, reserve: 0.15, loanAppetite: 0.4, depthBias: 0, competeBias: 0, priceFactor: 1, payLevel: 1, minRoi: 0.008, research: 0.5, green: 0.2,
   },
   aggressive: {
     id: 'aggressive', name: 'Agresywny ekspander', description: 'Szybko się rozrasta, zaciąga kredyty i podcina ceny w miastach rywali.',
-    tempo: 0.7, extraProjects: 1, reserve: 0.05, loanAppetite: 0.9, depthBias: -0.1, competeBias: 0.6, priceFactor: 0.9, minRoi: 0.004, research: 0.3, green: 0,
+    tempo: 0.7, extraProjects: 1, reserve: 0.05, loanAppetite: 0.9, depthBias: -0.1, competeBias: 0.6, priceFactor: 0.9, payLevel: 1, minRoi: 0.004, research: 0.3, green: 0,
   },
   cautious: {
     id: 'cautious', name: 'Ostrożny', description: 'Buduje tylko pewne łańcuchy, unika długów, szybko spłaca kredyty.',
-    tempo: 1.3, extraProjects: -1, reserve: 0.35, loanAppetite: 0.1, depthBias: -0.2, competeBias: -0.4, priceFactor: 1.05, minRoi: 0.015, research: 0.4, green: 0.2,
+    tempo: 1.3, extraProjects: -1, reserve: 0.35, loanAppetite: 0.1, depthBias: -0.2, competeBias: -0.4, priceFactor: 1.05, payLevel: 0.95, minRoi: 0.015, research: 0.4, green: 0.2,
   },
   industrialist: {
     id: 'industrialist', name: 'Specjalista – przemysł ciężki', description: 'Wybiera długie łańcuchy produkcyjne i kolej.',
-    tempo: 1, extraProjects: 0, reserve: 0.15, loanAppetite: 0.6, depthBias: 0.4, competeBias: 0, priceFactor: 1, minRoi: 0.006, research: 0.6, green: 0,
+    tempo: 1, extraProjects: 0, reserve: 0.15, loanAppetite: 0.6, depthBias: 0.4, competeBias: 0, priceFactor: 1, payLevel: 1.05, minRoi: 0.006, research: 0.6, green: 0,
   },
   merchant: {
     id: 'merchant', name: 'Specjalista – handel', description: 'Stawia na sieci sklepów i logistykę w wielu miastach.',
-    tempo: 0.9, extraProjects: 1, reserve: 0.12, loanAppetite: 0.4, depthBias: -0.3, competeBias: 0.3, priceFactor: 0.95, minRoi: 0.007, research: 0.3, green: 0.1,
+    tempo: 0.9, extraProjects: 1, reserve: 0.12, loanAppetite: 0.4, depthBias: -0.3, competeBias: 0.3, priceFactor: 0.95, payLevel: 1, minRoi: 0.007, research: 0.3, green: 0.1,
   },
   green: {
     id: 'green', name: 'Ekologiczny', description: 'Inwestuje w zielone technologie i produkty ekologiczne.',
-    tempo: 1.1, extraProjects: 0, reserve: 0.2, loanAppetite: 0.3, depthBias: 0, competeBias: -0.2, priceFactor: 1.05, minRoi: 0.006, research: 0.8, green: 1,
+    tempo: 1.1, extraProjects: 0, reserve: 0.2, loanAppetite: 0.3, depthBias: 0, competeBias: -0.2, priceFactor: 1.05, payLevel: 1.1, minRoi: 0.006, research: 0.8, green: 1,
   },
 };
 

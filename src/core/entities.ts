@@ -137,7 +137,7 @@ export function createBuildingRecord(
     input: {},
     output: {},
     storage: {},
-    workers: { required: def.workers, employed: 0, wage: 0, skill: 0.5, sourceCityId: 0, automation: 0 },
+    workers: { required: def.workers, employed: 0, wage: 0, skill: 0.5, sourceCityId: 0, automation: 0, payLevel: 1, morale: 0.6 },
     efficiency: 0,
     condition: 1,
     status: def.buildDays > 0 ? 'construction' : 'ok',

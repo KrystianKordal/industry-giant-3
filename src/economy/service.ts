@@ -3,6 +3,7 @@
  * research, borrow and tweak buildings ONLY through these methods.
  */
 import type { GameContext } from '../core/context';
+import { clampPay } from '../core/morale';
 import { addBuilding, checkPlacement as coreCheckPlacement, createBuildingRecord, footprintSize, removeBuilding, type PlaceCheck } from '../core/entities';
 import { addMoney } from '../core/money';
 import type { ActionResult, EconomyService } from '../core/services';
@@ -221,6 +222,16 @@ function setShopPrice(ctx: GameContext, buildingId: BuildingId, factor: number):
   return true;
 }
 
+/** Pay policy of a building with workers (wage × level vs market, PAY_MIN..PAY_MAX). */
+function setPayLevel(ctx: GameContext, buildingId: BuildingId, level: number): boolean {
+  const b = ctx.state.buildings[buildingId];
+  const def = b ? ctx.data.buildings[b.typeId] : undefined;
+  if (!b || !def || def.workers <= 0 || !Number.isFinite(level)) return false;
+  b.workers.payLevel = clampPay(level);
+  ctx.bus.emit('building:changed', { buildingId });
+  return true;
+}
+
 function setResearchBudget(ctx: GameContext, companyId: CompanyId, amount: number): boolean {
   const c = ctx.state.companies[companyId];
   if (!c || !Number.isFinite(amount)) return false;
@@ -265,6 +276,7 @@ export function createEconomyService(ctx: GameContext): EconomyService {
     setBuildingEnabled: (id, enabled) => setBuildingEnabled(ctx, id, enabled),
     upgradeBuilding: (id, upgradeId) => upgradeBuilding(ctx, id, upgradeId),
     setShopPrice: (id, f) => setShopPrice(ctx, id, f),
+    setPayLevel: (id, level) => setPayLevel(ctx, id, level),
     setResearchBudget: (companyId, amount) => setResearchBudget(ctx, companyId, amount),
     queueResearch: (companyId, techId) => queueResearch(ctx, companyId, techId),
     cancelResearch: (companyId) => {

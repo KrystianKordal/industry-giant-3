@@ -2,7 +2,7 @@
  * Production (tick, SystemOrder.production).
  *
  *  - construction progress (constructionProgress → 1, emits building:completed)
- *  - efficiency = workers × skill × condition × tech/upgrade/event `efficiency.*`
+ *  - efficiency = workers × skill × morale (pay) × condition × tech/upgrade/event `efficiency.*`
  *    × site factor (farms: fertility, season, drought; forestry: tree density;
  *    energy: wind/sun)
  *  - a cycle advances by dt / recipe.days × efficiency while inputs are present
@@ -16,6 +16,7 @@
  *  - daily: ageing, perishable goods lose quality
  */
 import type { GameContext } from '../core/context';
+import { moraleEfficiency, moraleOf, moraleQuality } from '../core/morale';
 import { DAYS_PER_MONTH } from '../core/constants';
 import { addMoney } from '../core/money';
 import type { Building, BuildingStatus, GameState, Stock } from '../core/types';
@@ -156,13 +157,14 @@ export function siteInfo(ctx: GameContext, b: Building, def: BuildingDef): SiteI
 /** Overall efficiency of an operating building (0..~2). */
 export function computeEfficiency(ctx: GameContext, b: Building, def: BuildingDef): number {
   const req = b.workers.required;
-  const workerF = req > 0 ? clamp(b.workers.employed / req, 0, 1) * (0.85 + 0.3 * clamp(b.workers.skill, 0, 1)) : 1;
+  const workerF = req > 0 ? clamp(b.workers.employed / req, 0, 1) * (0.85 + 0.3 * clamp(b.workers.skill, 0, 1)) * moraleEfficiency(moraleOf(b)) : 1;
   const condF = 0.5 + 0.5 * clamp(b.condition, 0, 1);
   return workerF * condF * buildingMod(ctx.state, b, def, 'efficiency');
 }
 
 function qualityBonus(ctx: GameContext, b: Building, def: BuildingDef): number {
-  return buildingMod(ctx.state, b, def, 'quality') - 1 + (clamp(b.workers.skill, 0, 1) - 0.5) * 0.1;
+  const morale = b.workers.required > 0 ? moraleQuality(moraleOf(b)) : 0;
+  return buildingMod(ctx.state, b, def, 'quality') - 1 + (clamp(b.workers.skill, 0, 1) - 0.5) * 0.1 + morale;
 }
 
 // ---------------------------------------------------------------- deposits

@@ -5,9 +5,10 @@
  * enable/disable, priority, upgrades, demolish, acquisition of rival buildings.
  */
 import { catchment } from '../../../core/catchment';
+import { clampPay, MORALE_NEUTRAL, moraleEfficiency, moraleLabel, moraleOf, moraleTarget, PAY_MAX, PAY_MIN, PAY_STEP, payLevelOf, STRIKE_MORALE } from '../../../core/morale';
 import type { GameContext } from '../../../core/context';
 import { addMoney } from '../../../core/money';
-import { formatMoney, formatNumber, formatPercent, formatSignedMoney } from '../../../core/format';
+import { formatMoney, formatNumber, formatPercent, formatSignedMoney, formatSignedPercent } from '../../../core/format';
 import type { Building, TransportMode } from '../../../core/types';
 import type { PickArgs } from '../../../input/tools/pick';
 import { lineChart } from '../../charts';
@@ -359,7 +360,14 @@ export function renderBuildingInspector(p: PanelInstance, ctx: GameContext, id: 
     const ratio = w.required > 0 ? w.employed / w.required : 1;
     el.append(
       kv('Pracownicy', h('span', null, `${formatNumber(w.employed)} / ${formatNumber(w.required)} `, meter(ratio, { color: goodColor(ratio), width: 60 })), ratio < 0.7 ? 'ig-neg' : ''),
-      kv('Płaca', `${formatMoney(w.wage)}/mies.`),
+      kv('Płaca', `${formatMoney(w.wage)}/mies.${payLevelOf(b) !== 1 ? ` (${Math.round(payLevelOf(b) * 100)}% rynkowej)` : ''}`),
+      w.required > 0
+        ? kv(
+            'Morale',
+            h('span', null, meter(moraleOf(b), { color: goodColor(moraleOf(b)), width: 60 }), ` ${moraleLabel(moraleOf(b))} · wydajność ${formatSignedPercent(moraleEfficiency(moraleOf(b)) - 1)}`),
+            moraleOf(b) < 0.4 ? 'ig-neg' : '',
+          )
+        : '',
       kv('Umiejętności', formatPercent(w.skill)),
       kv('Dojeżdżają z', src ? `🏙️ ${src.name}` : '—', src ? '' : 'ig-warn'),
       w.automation > 0 ? kv('Automatyzacja', formatPercent(w.automation)) : '',
@@ -368,7 +376,47 @@ export function renderBuildingInspector(p: PanelInstance, ctx: GameContext, id: 
       kv('Poziom', String(b.level)),
     );
   });
-  p.body.append(section('Załoga i stan', workers.el));
+  // pay policy (own buildings with a crew)
+  let payEl: HTMLElement | null = null;
+  if (isMine && (def?.workers ?? 0) > 0) {
+    const payVal = h('span', { class: 'ig-slider-value' }, `${Math.round(payLevelOf(b0) * 100)}%`);
+    const payHint = h('div', { class: 'ig-small ig-muted' });
+    const hint = (lvl: number): string => {
+      const m = moraleTarget(lvl);
+      const eff = moraleEfficiency(m) - 1;
+      return `Docelowe morale: ${moraleLabel(m)} · wydajność ${formatSignedPercent(eff)} · ${m >= STRIKE_MORALE ? 'bez strajków' : m < MORALE_NEUTRAL ? 'większe ryzyko strajku' : 'zwykłe ryzyko strajku'}. Morale zmienia się stopniowo (kilka tygodni).`;
+    };
+    setText(payHint, hint(payLevelOf(b0)));
+    const pay = h('input', {
+      type: 'range',
+      min: PAY_MIN,
+      max: PAY_MAX,
+      step: PAY_STEP,
+      value: String(payLevelOf(b0)),
+      oninput: () => {
+        const lvl = clampPay(Number(pay.value));
+        ctx.services.economy.setPayLevel?.(id, lvl);
+        setText(payVal, `${Math.round(lvl * 100)}%`);
+        setText(payHint, hint(lvl));
+      },
+    });
+    tooltip(pay, 'Płace względem rynkowych: wyższe = lepsze morale (wydajność, jakość, mniej strajków, pierwszeństwo przy zatrudnianiu), ale większe koszty');
+    const applyAll = button(
+      'Zastosuj do wszystkich zakładów',
+      () => {
+        const lvl = clampPay(Number(pay.value));
+        let n = 0;
+        for (const ob of Object.values(ctx.state.buildings)) {
+          if (ob.owner !== st.playerCompanyId || (ctx.data.buildings[ob.typeId]?.workers ?? 0) <= 0) continue;
+          if (ctx.services.economy.setPayLevel?.(ob.id, lvl)) n++;
+        }
+        ctx.ui.toast({ level: 'info', icon: '💼', title: 'Płace ustawione', text: `${Math.round(lvl * 100)}% stawki rynkowej w ${n} budynkach.`, durationMs: 2500 });
+      },
+      { small: true, variant: 'ghost' },
+    );
+    payEl = h('div', null, h('div', { class: 'ig-field' }, h('span', null, 'Poziom płac'), h('div', { class: 'ig-slider' }, pay, payVal)), payHint, applyAll);
+  }
+  p.body.append(section('Załoga i stan', ...(payEl ? [payEl] : []), workers.el));
 
   // ---------------------------------------------------------------- finance
   const chartCanvas = h('canvas', { class: 'ig-chart' });

@@ -6,8 +6,13 @@
  *
  * Buildings with no city in range hire RURAL_WORKER_SHARE of the crew at a
  * wage premium, so a remote farm or mine still works (slower).
+ *
+ * Pay policy (core/morale): the wage is the market wage × workers.payLevel;
+ * crew morale drifts daily toward the level that pay buys. When a city runs
+ * short of workers, better-paying buildings hire first (then priority).
  */
 import type { GameContext } from '../core/context';
+import { MORALE_DRIFT, moraleOf, moraleTarget, payLevelOf } from '../core/morale';
 import type { Building, City, GameState } from '../core/types';
 import { clamp } from '../core/util';
 import type { BuildingDef } from '../data/defs';
@@ -39,7 +44,7 @@ export function workforceSystem(state: GameState, _dt: number, ctx: GameContext)
     free.set(c.id, Math.max(0, c.labour.workforce));
   }
   const fallbackWage = baseWage(ctx, state);
-  const list = Object.values(state.buildings).sort((a, b) => b.priority - a.priority || a.id - b.id);
+  const list = Object.values(state.buildings).sort((a, b) => payLevelOf(b) - payLevelOf(a) || b.priority - a.priority || a.id - b.id);
   for (const b of list) {
     const def = ctx.data.buildings[b.typeId];
     if (!def) continue;
@@ -69,7 +74,10 @@ export function workforceSystem(state: GameState, _dt: number, ctx: GameContext)
       continue;
     }
 
-    const wageMul = companyMod(company, 'wages', targets) * eventMod(state, b, 'wages', targets);
+    const pay = payLevelOf(b);
+    const wageMul = companyMod(company, 'wages', targets) * eventMod(state, b, 'wages', targets) * pay;
+    const m = moraleOf(b);
+    b.workers.morale = Math.round((m + (moraleTarget(pay) - m) * MORALE_DRIFT) * 10000) / 10000;
     if (inRange.length === 0) {
       b.workers.employed = Math.round(required * RURAL_WORKER_SHARE);
       b.workers.wage = Math.round(fallbackWage * RURAL_WAGE_MULT * wageMul * 100) / 100;

@@ -22,6 +22,7 @@
 import type { GameContext } from '../core/context';
 import { MAX_EVENT_HISTORY } from '../core/constants';
 import { cityPopulation } from '../core/entities';
+import { MORALE_NEUTRAL, STRIKE_MORALE, moraleOf } from '../core/morale';
 import { notify } from '../core/notify';
 import { rng, type Rng } from '../core/rng';
 import {
@@ -116,6 +117,31 @@ function baseEvent(state: GameState, kind: WorldEventKind, days: number, p: Part
 }
 
 const eraIdx = (state: GameState, ctx: GameContext): number => Math.max(0, ctx.data.eraIndex(state.time.eraId));
+
+/**
+ * Strike risk from crew morale (pay policy, core/morale), per (worker city, company):
+ * risk 1 at neutral morale, up to 3 for badly paid crews, 0 at morale ≥ STRIKE_MORALE.
+ * `overall` is the worker-weighted average (1 when everybody gets market pay).
+ */
+function strikeRisk(state: GameState): { overall: number; pairs: { cityId: number; companyId: number; risk: number; workers: number }[] } {
+  const acc = new Map<string, { cityId: number; companyId: number; risk: number; workers: number }>();
+  let total = 0;
+  let riskSum = 0;
+  for (const b of Object.values(state.buildings).sort((a, z) => a.id - z.id)) {
+    const cityId = b.workers.sourceCityId || b.cityId;
+    const n = b.workers.employed;
+    if (!b.owner || !cityId || n <= 0) continue;
+    const risk = clamp((STRIKE_MORALE - moraleOf(b)) / (STRIKE_MORALE - MORALE_NEUTRAL), 0, 3);
+    const key = `${cityId}:${b.owner}`;
+    const e = acc.get(key) ?? { cityId, companyId: b.owner, risk: 0, workers: 0 };
+    e.risk = (e.risk * e.workers + risk * n) / (e.workers + n);
+    e.workers += n;
+    acc.set(key, e);
+    total += n;
+    riskSum += risk * n;
+  }
+  return { overall: total > 0 ? riskSum / total : 1, pairs: [...acc.values()] };
+}
 const cityList = (state: GameState): City[] => Object.values(state.cities).sort((a, b) => a.id - b.id);
 const isActive = (state: GameState, kind: WorldEventKind): boolean => state.events.active.some((e) => e.kind === kind);
 
@@ -423,21 +449,14 @@ const TEMPLATES: Template[] = [
   {
     kind: 'strike',
     category: 'political',
-    weight: (s, ctx) => (eraIdx(s, ctx) >= 1 ? 1 : 0.4),
+    // Unhappy (badly paid) crews strike more often; at market pay the rate is the base one,
+    // well-paid crews (morale ≥ STRIKE_MORALE) never strike.
+    weight: (s, ctx) => (eraIdx(s, ctx) >= 1 ? 1 : 0.4) * strikeRisk(s).overall,
     create(state, ctx, r) {
-      // A company employing people from a city.
-      const pairs: { cityId: number; companyId: number }[] = [];
-      const seen = new Set<string>();
-      for (const b of Object.values(state.buildings).sort((a, b2) => a.id - b2.id)) {
-        const cityId = b.workers.sourceCityId || b.cityId;
-        if (!b.owner || !cityId || b.workers.employed <= 0) continue;
-        const key = `${cityId}:${b.owner}`;
-        if (seen.has(key)) continue;
-        seen.add(key);
-        pairs.push({ cityId, companyId: b.owner });
-      }
+      // A company employing unhappy people from a city.
+      const pairs = strikeRisk(state).pairs.filter((p) => p.risk > 0);
       if (!pairs.length) return null;
-      const p = r.pick(pairs);
+      const p = r.weighted(pairs, (x) => x.risk * x.workers)!;
       const city = state.cities[p.cityId];
       const company = state.companies[p.companyId];
       if (!city || !company) return null;
@@ -445,7 +464,7 @@ const TEMPLATES: Template[] = [
       return baseEvent(state, 'strike', dur, {
         title: 'Strajk',
         icon: '✊',
-        description: `Pracownicy firmy ${company.name} z miasta ${city.name} strajkują (${days(dur)}). Wydajność zakładów spada.`,
+        description: `Niezadowoleni pracownicy firmy ${company.name} z miasta ${city.name} strajkują (${days(dur)}). Wydajność zakładów spada — lepsze płace zmniejszają ryzyko strajków.`,
         cityId: city.id,
         companyId: company.id,
         effects: { 'efficiency.all': 0.4, 'wages.all': 1.05 },

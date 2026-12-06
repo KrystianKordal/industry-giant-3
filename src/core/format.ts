@@ -50,5 +50,11 @@ export const formatDate = (t: Pick<TimeState, 'day' | 'month' | 'year'>): string
 /** "mar 1850" — for chart labels. */
 export const formatMonthShort = (month: number, year: number): string => `${MONTH_SHORT[month - 1]} ${year}`;
 
+/** Signed percent: +12% / −5% / 0% (0.12 → '+12%'). */
+export const formatSignedPercent = (v: number, digits = 0): string => {
+  const r = Number((v * 100).toFixed(digits));
+  return (r > 0 ? '+' : r < 0 ? '−' : '') + formatPercent(Math.abs(v), digits);
+};
+
 /** Signed value with + prefix: "+1 200 zł". */
 export const formatSignedMoney = (v: number, compact = false): string => (v > 0 ? '+' : '') + formatMoney(v, compact);

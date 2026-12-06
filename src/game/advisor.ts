@@ -6,6 +6,7 @@
  */
 import type { GameContext } from '../core/context';
 import { cityPopulation } from '../core/entities';
+import { moraleLabel, moraleOf } from '../core/morale';
 import { notify } from '../core/notify';
 import type { Building, EntityRef, GameState } from '../core/types';
 import { stockQty } from '../core/util';
@@ -103,10 +104,12 @@ export function analyse(ctx: GameContext, s: GameState): Tip[] {
     } else if (b.status === 'outputFull') {
       fullBuildings.push(b);
     } else if (b.status === 'noWorkers') {
-      tips.push({ id: `workers:${b.id}`, priority: 50, level: 'warning', title: 'Brak pracowników', text: `${bname(ctx, b)} nie ma pracowników — buduj bliżej miast albo podnieś płace.`, target: { kind: 'building', id: b.id }, cooldown: 60 });
+      tips.push({ id: `workers:${b.id}`, priority: 50, level: 'warning', title: 'Brak pracowników', text: `${bname(ctx, b)} nie ma pracowników — buduj bliżej miast albo podnieś płace (lepiej płacący zatrudniają pierwsi).`, target: { kind: 'building', id: b.id }, cooldown: 60 });
     } else if (b.status === 'noCustomers') {
       tips.push({ id: `customers:${b.id}`, priority: 45, title: 'Sklep bez klientów', text: `${bname(ctx, b)} nie ma klientów — w jego promieniu nie mieszka nikt. Stawiaj sklepy wśród domów mieszkańców.`, target: { kind: 'building', id: b.id }, cooldown: 90 });
     }
+    if (b.workers.employed > 0 && moraleOf(b) < 0.35)
+      tips.push({ id: `morale:${b.id}`, priority: 40, level: 'warning', title: 'Niezadowolona załoga', text: `${bname(ctx, b)}: morale ${moraleLabel(moraleOf(b))} — niższa wydajność i ryzyko strajku. Podnieś płace w panelu budynku.`, target: { kind: 'building', id: b.id }, cooldown: 120 });
     const ph = b.stats.profitHistory.slice(-3);
     // stations / warehouses / HQ / labs are cost centres by design — never suggest demolishing them
     const costCentre = ['station', 'warehouse', 'research', 'hq', 'energy', 'export'].includes(def.category) || !!def.stationMode;

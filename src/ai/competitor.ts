@@ -16,6 +16,7 @@
  *   tries: number         failed build/connect attempts
  */
 import type { GameContext } from '../core/context';
+import { PAY_MAX, payLevelOf } from '../core/morale';
 import { footprintSize } from '../core/entities';
 import { notify } from '../core/notify';
 import { Rng } from '../core/rng';
@@ -300,6 +301,14 @@ function maintainPlans(ctx: GameContext, c: Company, res: ThinkResult): void {
       if (!b) continue;
       const e = spec[i]!;
       if (e.r && b.recipeId !== e.r) safe(() => ctx.services.economy.setRecipe(b.id, e.r!), false);
+      if (b.workers.required > 0) {
+        // Pay policy: personality base; pay more where the crew is short-handed (better pay hires
+        // first) and save when cash runs out.
+        const base = PERSONALITIES[ai.personality].payLevel;
+        const short = b.constructionProgress >= 1 && b.workers.employed < b.workers.required * 0.9;
+        const want = c.cash < 0 ? Math.min(base, 0.9) : short ? Math.min(PAY_MAX, base + 0.2) : base;
+        if (Math.abs(payLevelOf(b) - want) > 1e-6) safe(() => ctx.services.economy.setPayLevel?.(b.id, want) ?? false, false);
+      }
       if (b.shop) {
         const pf = PERSONALITIES[ai.personality].priceFactor;
         if (Math.abs(b.shop.priceFactor - pf) > 1e-6) {

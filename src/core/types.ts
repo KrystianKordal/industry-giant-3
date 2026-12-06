@@ -687,6 +687,10 @@ export interface WorkforceState {
   sourceCityId: CityId;
   /** Automation level 0..1 reduces required workers (research). */
   automation: number;
+  /** Pay policy: wage multiplier vs the local market wage (0.8..1.5, missing = 1). See core/morale. */
+  payLevel?: number;
+  /** Crew morale 0..1 (missing = neutral 0.6); drifts toward the level set by pay. See core/morale. */
+  morale?: number;
 }
 
 export interface ShopConfig {
