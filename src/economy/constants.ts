@@ -39,6 +39,15 @@ export const DEMOLISH_REFUND_CONSTRUCTION = 0.6;
 
 /** Waste disposal cost per unit (zł) when waste output overflows the buffer. */
 export const WASTE_DISPOSAL_COST = 3;
+/**
+ * Perishable goods: quality lost per day = PERISH_RATE / product.perishableDays,
+ * i.e. one quality level (0.2: Dobra → Standard) every `perishableDays` days.
+ */
+export const PERISH_RATE = 0.2;
+/** Shops keep food chilled on the counter: they spoil at this fraction of the rate. */
+export const SHOP_PERISH_MUL = 0.5;
+/** Spoiling alone never pushes quality below this (still sellable, just cheaper). */
+export const SPOIL_FLOOR = 0.25;
 
 /** Building condition loss per year (ageing). */
 export const CONDITION_DECAY_PER_YEAR = 0.02;

@@ -10,7 +10,7 @@
  * position / radius / population, so a cache keyed by those is always equal to
  * a fresh computation (save → load stays deterministic).
  */
-import type { GameState, TileIndex } from '../core/types';
+import type { City, GameState, TileIndex } from '../core/types';
 import { CITY_TRAFFIC_POP_REF, CITY_TRAFFIC_SLOW } from './constants';
 
 interface Cache {
@@ -19,13 +19,20 @@ interface Cache {
 }
 const caches = new WeakMap<GameState, Cache>();
 
+/**
+ * Inputs of a city's traffic, quantised: the levels are computed from exactly
+ * these values, so equal keys always mean equal levels (and a population that
+ * drifts by a few people does not flush the caches).
+ */
+const popQ = (c: City): number => Math.round((c.population.poor + c.population.middle + c.population.rich) / 250);
+const radiusQ = (c: City): number => Math.round(c.radius * 8);
+
 /** Changes whenever street traffic levels may change (network edit, city growth). O(cities). */
 export function cityTrafficKey(state: GameState): number {
   let sig = 7;
   for (const k in state.cities) {
     const c = state.cities[k]!;
-    const pop = Math.round(c.population.poor + c.population.middle + c.population.rich);
-    sig = (sig * 31 + pop + Math.round(c.radius * 8) * 131 + c.x * 17 + c.y * 7) % 1_000_000_007;
+    sig = (sig * 31 + popQ(c) + radiusQ(c) * 131 + c.x * 17 + c.y * 7) % 1_000_000_007;
   }
   return sig * 65537 + (state.network.version % 65537);
 }
@@ -51,13 +58,13 @@ function compute(state: GameState, i: TileIndex): number {
   let best = 0;
   for (const k in state.cities) {
     const c = state.cities[k]!;
-    const r = c.radius + 1;
+    const r = radiusQ(c) / 8 + 1;
     const dx = x - c.x;
     const dy = y - c.y;
     if (dx > r || dx < -r || dy > r || dy < -r) continue;
     const near = 1 - Math.hypot(dx, dy) / r;
     if (near <= 0) continue;
-    const pop = c.population.poor + c.population.middle + c.population.rich;
+    const pop = popQ(c) * 250;
     const lvl = Math.min(1, near * 1.4) * Math.min(1, Math.sqrt(pop / CITY_TRAFFIC_POP_REF));
     if (lvl > best) best = lvl;
   }

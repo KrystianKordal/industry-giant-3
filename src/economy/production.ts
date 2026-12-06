@@ -13,7 +13,8 @@
  *  - waste byproducts overflowing the buffer are disposed of at a cost
  *  - emissions are accumulated (company, global) and queued for the map
  *    (spread daily by ecology)
- *  - daily: ageing, perishable goods lose quality
+ *  - daily: ageing, perishable goods lose quality (one level per perishableDays,
+ *    half that in shops, never below SPOIL_FLOOR)
  */
 import type { GameContext } from '../core/context';
 import { moraleEfficiency, moraleOf, moraleQuality } from '../core/morale';
@@ -22,7 +23,7 @@ import { addMoney } from '../core/money';
 import type { Building, BuildingStatus, GameState, Stock } from '../core/types';
 import { addStock, clamp, forEachTileInRect, stockQty, takeStock } from '../core/util';
 import type { BuildingDef, RecipeDef } from '../data/defs';
-import { CONDITION_DECAY_PER_YEAR, WASTE_DISPOSAL_COST, WHOLESALE } from './constants';
+import { CONDITION_DECAY_PER_YEAR, PERISH_RATE, SHOP_PERISH_MUL, SPOIL_FLOOR, WASTE_DISPOSAL_COST, WHOLESALE } from './constants';
 import { econExt } from './ext';
 import { buildingMod, buildingTargets, companyMod } from './modifiers';
 import { buildingCapacity } from './stock';
@@ -375,7 +376,8 @@ function decayStockQuality(s: Stock, ctx: GameContext, perishMul: number): void 
     const pd = ctx.data.products[pid];
     if (!pd?.perishableDays) continue;
     const e = s[pid]!;
-    e.quality = Math.max(0.05, e.quality - (0.5 / pd.perishableDays) * perishMul);
+    if (e.quality <= SPOIL_FLOOR) continue;
+    e.quality = Math.max(SPOIL_FLOOR, e.quality - (PERISH_RATE / pd.perishableDays) * perishMul);
   }
 }
 
@@ -387,7 +389,8 @@ export function productionDailySystem(state: GameState, _dt: number, ctx: GameCo
     if (b.constructionProgress < 1) continue;
     b.condition = Math.max(0, b.condition - decay);
     const perish = companyMod(state.companies[b.owner], 'perish', ['all']);
-    decayStockQuality(b.input, ctx, perish);
+    const def = ctx.data.buildings[b.typeId];
+    decayStockQuality(b.input, ctx, def?.category === 'shop' ? perish * SHOP_PERISH_MUL : perish);
     decayStockQuality(b.output, ctx, perish);
     decayStockQuality(b.storage, ctx, perish);
   }

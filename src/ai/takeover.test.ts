@@ -37,13 +37,15 @@ describe('hostile takeover of a whole company', () => {
     const theirs = own(target.id);
     expect(theirs.b).toBeGreaterThan(0);
     const cashBefore = st().companies[pid]!.cash;
+    // the price depends on the buyer's value too (premium vs a bigger target) → quote again now
+    const qNow = companyTakeoverQuote(ctx, pid, target.id)!;
     const targetCash = target.cash;
     const res = buyCompany(ctx, pid, target.id);
     expect(res.ok).toBe(true);
     expect(own(target.id)).toEqual({ b: 0, v: 0, r: 0 });
     expect(own(pid)).toEqual({ b: before.b + theirs.b, v: before.v + theirs.v, r: before.r + theirs.r });
     expect(Array.from(st().network.owner).includes(target.id)).toBe(false);
-    expect(st().companies[pid]!.cash).toBeCloseTo(cashBefore - q.price + targetCash, 0);
+    expect(st().companies[pid]!.cash).toBeCloseTo(cashBefore - qNow.price + targetCash, 0);
     expect(target.acquiredBy).toBe(pid);
     expect(target.bankrupt).toBe(true);
     expect(target.cash).toBe(0);

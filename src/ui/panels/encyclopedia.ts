@@ -161,7 +161,7 @@ export const encyclopediaPanel: PanelDef = {
           { class: 'ig-chips' },
           badge(`cena bazowa ${formatMoney(pd.basePrice)}`, 'accent'),
           price !== undefined ? badge(`rynek ${formatMoney(price)}`, 'info') : null,
-          pd.perishableDays ? badge(`psuje się po ${pd.perishableDays} dniach`, 'warn') : null,
+          pd.perishableDays ? badge(`psuje się: −1 poziom jakości co ${pd.perishableDays} dni (w sklepie co ${pd.perishableDays * 2})`, 'warn') : null,
           pd.green ? badge('🌿 ekologiczny', 'pos') : null,
           pd.isWaste ? badge('♻ odpad', 'dim') : null,
           badge(`ładunek: ${pd.weightClass}`, 'dim'),
