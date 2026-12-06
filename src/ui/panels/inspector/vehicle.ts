@@ -49,10 +49,12 @@ export function renderVehicleInspector(p: PanelInstance, ctx: GameContext, id: n
           { class: 'ig-grow' },
           h('div', { class: 'ig-muted ig-small' }, `${def?.name ?? v.typeId} · ${MODE_LABEL[v.mode]}`),
           badge(VEHICLE_STATUS[v.status] ?? v.status, v.status === 'noPath' || v.status === 'broken' ? 'neg' : v.status === 'idle' || v.status === 'waiting' ? 'warn' : 'pos'),
+          v.status === 'moving' && (v.jam ?? 0) > 0.1 ? badge('🚦 Stoi w korku', 'warn') : null,
+          v.status === 'moving' && (v.jam ?? 0) < 0 ? badge('↪ Przeciska się', 'warn') : null,
         ),
       ),
     );
-  }, '', () => `${get()?.status}`);
+  }, '', () => { const v = get(); return `${v?.status}|${(v?.jam ?? 0) > 0.1 ? 1 : (v?.jam ?? 0) < 0 ? -1 : 0}`; });
   p.body.append(head.el, h('div', { class: 'ig-row' }, followBtn, button('', () => focusTarget(ctx, { kind: 'vehicle', id }, false), { icon: '📍', small: true, variant: 'ghost', title: 'Pokaż na mapie' })));
 
   // route assignment

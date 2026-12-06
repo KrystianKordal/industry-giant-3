@@ -781,6 +781,11 @@ export interface Vehicle {
   wagons: number;
   /** Days remaining for current load/unload/wait/repair action. */
   timer: number;
+  /**
+   * Traffic jam clock (logistics): > 0 = days stuck behind other vehicles / at a full
+   * loading bay; < 0 = squeezing through after JAM_GIVEUP_DAYS (anti-gridlock). Missing = 0.
+   */
+  jam?: number;
   /** Age in days. */
   ageDays: number;
   /** 0..1, degrades with age/distance; low = breakdowns. */

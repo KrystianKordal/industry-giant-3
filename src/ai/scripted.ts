@@ -171,6 +171,7 @@ function maintain(ctx: GameContext, p: ScriptedPlayer, c: Company): void {
       const cap = Math.max(1, ctx.data.buildings[b.typeId]?.capacity ?? 100);
       const waiting = stockQty(b.output, ch.spec[i]!.p);
       if (route.vehicleIds.length >= p.opts.maxVehiclesPerLink || (route.vehicleIds.length > 0 && waiting < cap * 0.5)) continue;
+      if (route.vehicleIds.some((id) => (state.vehicles[id]?.jam ?? 0) > 0.5)) continue; // jammed: more vehicles won't help
       const consumer = ch.ids[ch.spec[i]!.c] ? state.buildings[ch.ids[ch.spec[i]!.c]!] : undefined;
       if (consumer && stockQty(consumer.input, ch.spec[i]!.p) > Math.max(1, ctx.data.buildings[consumer.typeId]?.capacity ?? 100) * 0.5) continue;
       const vid = bestVehicle(ctx, c.id, route.mode === 'rail' ? 'rail' : route.mode === 'water' ? 'water' : 'road', ch.spec[i]!.p);

@@ -1,7 +1,9 @@
 /**
  * Vehicle simulation: movement along network paths, stops (unload → load →
- * optional wait for full load), congestion, weather, ageing & breakdowns,
- * running costs, statistics. Plus buy / sell / assign.
+ * optional wait for full load), traffic (road & rail vehicles queue behind
+ * each other and at full loading bays — see traffic.ts; ships slow down in
+ * crowded water), weather, ageing & breakdowns, running costs, statistics.
+ * Plus buy / sell / assign.
  *
  * Status machine:
  *   moving ──arrive──▶ unloading ──timer──▶ (load, by route priority) loading ──timer──▶
@@ -13,6 +15,7 @@
  */
 import type { ActionResult } from '../core/services';
 import type { GameContext } from '../core/context';
+import { TICKS_PER_DAY } from '../core/constants';
 import { createVehicleRecord } from '../core/entities';
 import { addMoney } from '../core/money';
 import { notify } from '../core/notify';
@@ -24,6 +27,9 @@ import { loadAtStop, loadFraction, unloadAtStop } from './cargo';
 import {
   BREAKDOWN_BASE,
   BREAKDOWN_WEAR,
+  JAM_BAY_GIVEUP_DAYS,
+  JAM_GIVEUP_DAYS,
+  JAM_SQUEEZE_DAYS,
   LOAD_DAYS_BASE,
   LOAD_DAYS_PER_CAPACITY,
   MAX_WAIT_DAYS,
@@ -42,8 +48,17 @@ import {
 } from './constants';
 import { canStep, findPathToBuilding } from './pathfinding';
 import { rt } from './runtime';
+import { addToLanes, buildTraffic, distanceToEnd, freeDistance, loadBays, type TrafficSnapshot } from './traffic';
 
 const noPathNotified = new WeakMap<GameState, Set<VehicleId>>();
+/** Traffic snapshot of the tick being simulated (road & rail queues, loading bays). */
+let tickTraffic: TrafficSnapshot | null = null;
+
+/** Building of the vehicle's current stop (0 = none). */
+function stopBuilding(state: GameState, v: Vehicle): BuildingId {
+  const r = v.routeId ? state.routes[v.routeId] : undefined;
+  return r?.stops[v.stopIndex]?.buildingId ?? 0;
+}
 
 // ============================================================================
 // Helpers
@@ -178,10 +193,15 @@ export function vehicleTick(state: GameState, dt: number, ctx: GameContext): voi
     if (occ[t]++ === 0) r.occTiles.push(t);
   }
   const loaders: Vehicle[] = [];
-  for (const v of vehicles) {
-    v.prevX = v.x;
-    v.prevY = v.y;
-    stepVehicle(ctx, v, dt, loaders);
+  tickTraffic = buildTraffic(state, vehicles, (v) => stopBuilding(state, v));
+  try {
+    for (const v of vehicles) {
+      v.prevX = v.x;
+      v.prevY = v.y;
+      stepVehicle(ctx, v, dt, loaders);
+    }
+  } finally {
+    tickTraffic = null;
   }
   if (loaders.length) {
     loaders.sort((a, b) => (state.routes[b.routeId ?? 0]?.priority ?? 0) - (state.routes[a.routeId ?? 0]?.priority ?? 0));
@@ -302,6 +322,12 @@ function planLeg(ctx: GameContext, v: Vehicle, route: Route): boolean {
     const [cx, cy] = tileCenter(state.map.width, p[0]!);
     v.x = cx;
     v.y = cy;
+    // already at the gate: wait (off the road) while every loading bay is taken
+    if (bayFull(ctx, v, b.id)) {
+      v.path = [];
+      v.speed = 0;
+      return false;
+    }
     arrive(ctx, v, route);
     return false;
   }
@@ -321,12 +347,14 @@ function move(ctx: GameContext, v: Vehicle, dt: number): void {
     v.speed = 0;
     return;
   }
+  let fresh = false;
   if (v.path.length === 0 || v.pathIndex >= v.path.length - 1) {
     if (v.path.length > 1 && v.pathIndex >= v.path.length - 1) {
       arrive(ctx, v, route);
       return;
     }
     if (!planLeg(ctx, v, route)) return;
+    fresh = true; // not in this tick's traffic snapshot yet
   }
   if (envSpeed(ctx, v) <= 0) {
     // storm / blocked waterway: wait en route
@@ -338,13 +366,15 @@ function move(ctx: GameContext, v: Vehicle, dt: number): void {
   const r = rt(ctx);
   let speed = baseSpeed(ctx, v);
   const next = v.path[v.pathIndex + 1];
-  if (next !== undefined && v.mode !== 'air') {
+  if (next !== undefined && v.mode === 'water') {
+    // ships: crowded water only slows them down
     const o = r.occ[next]!;
     const cap = tileCapacity(state, v.mode, next);
     if (o >= cap) speed *= Math.max(MIN_CONGESTION_FACTOR, cap / (o + 1));
   }
-  v.speed = speed;
   let remaining = speed * dt;
+  if (tickTraffic && (v.mode === 'road' || v.mode === 'rail')) remaining = trafficLimit(ctx, tickTraffic, v, remaining, dt);
+  v.speed = dt > 0 ? remaining / dt : 0;
   const path = v.path;
   while (remaining > 1e-9 && v.pathIndex < path.length - 1) {
     const a = path[v.pathIndex]!;
@@ -389,6 +419,56 @@ function move(ctx: GameContext, v: Vehicle, dt: number): void {
   v.x = ax + (bx - ax) * v.pathProgress;
   v.y = ay + (by - ay) * v.pathProgress;
   v.heading = Math.atan2(by - ay, bx - ax);
+  if (fresh && tickTraffic && (v.mode === 'road' || v.mode === 'rail')) addToLanes(W, tickTraffic, v);
+}
+
+/**
+ * Every loading bay of the building is taken (road & rail). Counts as a jam: after
+ * JAM_GIVEUP_DAYS the vehicle squeezes in anyway.
+ */
+function bayFull(ctx: GameContext, v: Vehicle, buildingId: BuildingId): boolean {
+  if (!tickTraffic || (v.mode !== 'road' && v.mode !== 'rail')) return false;
+  const jam = v.jam ?? 0;
+  if (jam < 0) return false;
+  if ((tickTraffic.bays.get(buildingId) ?? 0) < loadBays(ctx, buildingId)) return false;
+  bumpJam(v, 1 / TICKS_PER_DAY, (tickTraffic.bayWaiting.get(buildingId) ?? 0) > 0 ? JAM_GIVEUP_DAYS : JAM_BAY_GIVEUP_DAYS);
+  return true;
+}
+
+/** Advance the jam clock; past `giveUp` days the vehicle squeezes through for JAM_SQUEEZE_DAYS. */
+function bumpJam(v: Vehicle, dt: number, giveUp: number): void {
+  const j = Math.max(0, v.jam ?? 0) + dt;
+  v.jam = j >= giveUp ? -JAM_SQUEEZE_DAYS : j;
+}
+
+/**
+ * Road & rail traffic: limit this tick's advance by the vehicle ahead in the lane and by a
+ * full loading bay at the destination; keep the jam clock (see traffic.ts).
+ */
+function trafficLimit(ctx: GameContext, snap: TrafficSnapshot, v: Vehicle, want: number, dt: number): number {
+  const state = ctx.state;
+  const jam = v.jam ?? 0;
+  if (jam < 0) {
+    // squeezing through a gridlock
+    v.jam = Math.min(0, jam + dt);
+    return want;
+  }
+  let limit = freeDistance(state, snap, v, want + 4);
+  const toEnd = distanceToEnd(state.map.width, v);
+  const target = stopBuilding(state, v);
+  let giveUp = JAM_GIVEUP_DAYS;
+  if (target && toEnd <= Math.min(want, limit) + 1e-9 && (snap.bays.get(target) ?? 0) >= loadBays(ctx, target)) {
+    // every loading bay is taken: wait half a tile before the gate
+    const gate = Math.max(0, toEnd - 0.5);
+    if (gate < limit) {
+      limit = gate;
+      if (!(snap.bayWaiting.get(target) ?? 0)) giveUp = JAM_BAY_GIVEUP_DAYS;
+    }
+  }
+  const allowed = Math.max(0, Math.min(want, limit));
+  if (want > 1e-9 && allowed < want * 0.25) bumpJam(v, dt, giveUp);
+  else if (jam > 0) v.jam = 0;
+  return allowed;
 }
 
 function enterTile(ctx: GameContext, v: Vehicle, i: TileIndex, seg: number): void {
@@ -420,6 +500,9 @@ function arrive(ctx: GameContext, v: Vehicle, route: Route): void {
   }
   const b = state.buildings[stop.buildingId];
   v.status = 'unloading';
+  if (v.jam) v.jam = 0;
+  // take a loading bay (other vehicles arriving this tick see it as used)
+  if (tickTraffic && b && (v.mode === 'road' || v.mode === 'rail')) tickTraffic.bays.set(b.id, (tickTraffic.bays.get(b.id) ?? 0) + 1);
   if (!b) {
     v.timer = 0;
     return;

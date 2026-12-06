@@ -139,14 +139,17 @@ export function analyse(ctx: GameContext, s: GameState): Tip[] {
 
   for (const r of Object.values(s.routes)) {
     if (r.owner !== pid || r.vehicleIds.length < 2) continue;
-    let slow = 0;
+    // stuck = standing in a queue for over a day (Vehicle.jam, see logistics/traffic.ts)
+    let stuck = 0;
     for (const vid of r.vehicleIds) {
       const v = s.vehicles[vid];
-      const def = v ? ctx.data.vehicles[v.typeId] : undefined;
-      if (v && def && v.status === 'moving' && v.speed > 0 && v.speed < def.speed * 0.5) slow++;
+      if (v && v.status === 'moving' && (v.jam ?? 0) > 1) stuck++;
     }
-    if (slow * 2 >= r.vehicleIds.length) {
-      tips.push({ id: `jam:${r.id}`, priority: 50, level: 'warning', title: 'Korki na trasie', text: `Trasa „${r.name}” ma korki — rozważ drugą drogę, lepszą nawierzchnię albo kolej.`, target: { kind: 'route', id: r.id }, cooldown: 60 });
+    if (stuck >= 2 && stuck * 3 >= r.vehicleIds.length) {
+      const advice = r.mode === 'rail'
+        ? 'Pociągi czekają jeden za drugim — rozłóż je na kilka tras/stacji albo zmniejsz ich liczbę.'
+        : 'Pojazdy blokują się nawzajem — zbuduj autostradę (2 pasy), objazd, drugi magazyn do rozładunku albo zmniejsz liczbę pojazdów.';
+      tips.push({ id: `jam:${r.id}`, priority: 50, level: 'warning', title: 'Zator na trasie', text: `Na trasie „${r.name}” ${stuck} pojazd(ów) stoi w korku. ${advice}`, target: { kind: 'route', id: r.id }, cooldown: 60 });
     }
   }
 

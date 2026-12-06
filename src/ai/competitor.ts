@@ -537,6 +537,11 @@ function manualConnect(ctx: GameContext, c: Company, fromId: number, toId: numbe
   return { ok: true, routeId: route.id };
 }
 
+/** Is a vehicle of the route stuck in a queue (logistics/traffic.ts)? */
+export function routeJammed(state: GameContext['state'], vehicleIds: readonly number[]): boolean {
+  return vehicleIds.some((id) => (state.vehicles[id]?.jam ?? 0) > 0.5);
+}
+
 function addVehicles(ctx: GameContext, c: Company, spec: SpecEntry[], ids: number[], routes: number[], res: ThinkResult): void {
   const state = ctx.state;
   const diff = DIFFICULTY[c.ai!.difficulty];
@@ -551,6 +556,7 @@ function addVehicles(ctx: GameContext, c: Company, spec: SpecEntry[], ids: numbe
     const vehicles = route.vehicleIds.length;
     if (vehicles >= diff.maxVehiclesPerLink) continue;
     if (vehicles > 0 && waiting < cap * 0.6) continue;
+    if (routeJammed(state, route.vehicleIds)) continue; // more vehicles would only lengthen the queue
     // more vehicles only help while the consumer still has room (otherwise they queue with full cargo)
     const consumer = ids[spec[i]!.c] ? state.buildings[ids[spec[i]!.c]!] : undefined;
     if (vehicles > 0 && consumer && stockQty(consumer.input, spec[i]!.p) > Math.max(1, ctx.data.buildings[consumer.typeId]?.capacity ?? 100) * 0.5) continue;

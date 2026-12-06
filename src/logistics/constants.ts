@@ -37,8 +37,27 @@ export const RAIL_SPEED_MULT = [1, 1, 1.25, 1.7] as const;
 export const ROAD_CAPACITY = [2, 2, 4, 8] as const;
 export const RAIL_CAPACITY = 1;
 export const WATER_CAPACITY = 4;
-/** Minimum speed factor under heavy congestion. */
+/** Minimum speed factor under heavy congestion (ships only; road & rail queue for real). */
 export const MIN_CONGESTION_FACTOR = 0.25;
+
+// ---------------------------------------------------------------- traffic (road & rail)
+/** Lanes per direction by road level (dirt, paved, highway). Opposite directions never block each other. */
+export const ROAD_LANES = [1, 1, 1, 2] as const;
+/** Min distance (tiles) between the centres of two road vehicles in one lane. */
+export const ROAD_GAP = 0.5;
+/** Train length (tiles) = locomotive + wagons; the follower keeps this much distance (+ margin). */
+export const TRAIN_LOCO_LEN = 0.5;
+export const TRAIN_WAGON_LEN = 0.78;
+export const TRAIN_MARGIN = 0.3;
+/** Vehicles a building can (un)load at once; the rest queue on the access road. */
+export const LOAD_BAYS = 2;
+/** …warehouses, stations, export centres (platforms / docks). */
+export const LOAD_BAYS_HUB = 4;
+/** A vehicle stuck this many days squeezes through (anti-gridlock), for JAM_SQUEEZE_DAYS. */
+export const JAM_GIVEUP_DAYS = 2;
+export const JAM_SQUEEZE_DAYS = 0.5;
+/** A queue at loading bays held by vehicles that are just (un)loading is not a gridlock: give up much later. */
+export const JAM_BAY_GIVEUP_DAYS = 8;
 
 /** Default catchment radius (tiles around the footprint) of rail/water/air stations. */
 export const DEFAULT_CATCHMENT = 4;
