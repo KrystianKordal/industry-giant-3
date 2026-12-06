@@ -224,15 +224,27 @@ function runShops(ctx: GameContext, acc: Acc): void {
     }
     if (sum > 0) for (const [p, x] of w) run.quota.set(p, (run.left * x) / sum);
   }
+  // Products some active shop reaching the city has on its shelves (stock only
+  // drops while selling, so nothing else can sell there today).
+  const offered = new Map<number, ProductId[]>();
+  for (const cid of cityIds) {
+    const set = new Set<ProductId>();
+    for (const run of byCity.get(cid)!) {
+      if (!active.has(run)) continue;
+      for (const p in run.b.input) if (run.b.input[p]!.qty > 1e-6 && sellsP(run, p)) set.add(p);
+    }
+    offered.set(cid, [...set].sort());
+  }
   const soldToday = new Map<string, number>();
   for (let round = 0; round < 2; round++) {
+    if (round === 1 && ![...active].some((run) => run.left > 1e-6)) break;
     for (const cid of cityIds) {
       const city = state.cities[cid]!;
       const groups = groupsByCity.get(cid)!;
       const pop = residentPoints(state, city).total;
       if (!groups.length || pop <= 0) continue;
-      const products = Object.keys(city.demand).sort();
-      for (const p of products) {
+      for (const p of offered.get(cid)!) {
+        if (!city.demand[p]) continue;
         const d = city.demand[p]!;
         if (!(d.monthly > 0)) continue;
         const pd = ctx.data.products[p];

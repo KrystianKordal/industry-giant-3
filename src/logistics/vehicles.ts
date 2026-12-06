@@ -117,13 +117,15 @@ function weatherSpeed(mode: Vehicle['mode'], kind: string): number {
   }
 }
 
+const SPEED_KEY: Record<Vehicle['mode'], string> = { road: 'speed.road', rail: 'speed.rail', water: 'speed.water', air: 'speed.air' };
+
 /** Current speed (tiles/day) of a vehicle before congestion. */
 export function baseSpeed(ctx: GameContext, v: Vehicle): number {
   const def = ctx.data.vehicles[v.typeId];
   if (!def) return 0;
   const company = ctx.state.companies[v.owner];
   const i = vehicleTile(ctx.state, v);
-  let s = def.speed * getModifier(company, `speed.${v.mode}`) * (0.7 + 0.3 * v.condition);
+  let s = def.speed * getModifier(company, SPEED_KEY[v.mode]) * (0.7 + 0.3 * v.condition);
   if (v.mode === 'road') s *= (ROAD_SPEED_MULT[ctx.state.network.road[i]!] ?? 1) * cityTrafficSpeed(ctx.state, i);
   else if (v.mode === 'rail') s *= RAIL_SPEED_MULT[ctx.state.network.rail[i]!] ?? 1;
   if (v.mode === 'rail' && v.wagons > 0 && def.wagons) s *= 1 - 0.04 * Math.max(0, v.wagons - def.wagons.min);
@@ -456,10 +458,11 @@ function trafficLimit(ctx: GameContext, snap: TrafficSnapshot, v: Vehicle, want:
     return want;
   }
   let limit = freeDistance(state, snap, v, want + 4);
-  const toEnd = distanceToEnd(state.map.width, v);
-  const target = stopBuilding(state, v);
+  const reach = Math.min(want, limit) + 1e-9;
+  const toEnd = distanceToEnd(state.map.width, v, reach);
+  const target = toEnd <= reach ? stopBuilding(state, v) : 0;
   let giveUp = JAM_GIVEUP_DAYS;
-  if (target && toEnd <= Math.min(want, limit) + 1e-9 && (snap.bays.get(target) ?? 0) >= loadBays(ctx, target)) {
+  if (target && (snap.bays.get(target) ?? 0) >= loadBays(ctx, target)) {
     // every loading bay is taken: wait half a tile before the gate
     const gate = Math.max(0, toEnd - 0.5);
     if (gate < limit) {

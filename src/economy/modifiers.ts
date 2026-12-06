@@ -9,20 +9,63 @@
 import type { Building, Company, GameState, WorldEvent } from '../core/types';
 import type { BuildingDef } from '../data/defs';
 
-export function buildingTargets(def: BuildingDef): string[] {
-  return [def.id, def.category, ...(def.tags ?? []), 'all'];
+const targetCache = new WeakMap<BuildingDef, readonly string[]>();
+export function buildingTargets(def: BuildingDef): readonly string[] {
+  let t = targetCache.get(def);
+  if (!t) {
+    t = [def.id, def.category, ...(def.tags ?? []), 'all'];
+    targetCache.set(def, t);
+  }
+  return t;
+}
+
+/** Interned `<effect>.<target>` keys (hot path: no string building per lookup). */
+const keyCache = new Map<string, Map<string, string>>();
+function modKey(effect: string, target: string): string {
+  let m = keyCache.get(effect);
+  if (!m) {
+    m = new Map();
+    keyCache.set(effect, m);
+  }
+  let k = m.get(target);
+  if (k === undefined) {
+    k = `${effect}.${target}`;
+    m.set(target, k);
+  }
+  return k;
+}
+
+/** `<effect>.<target>` keys of a building type for an effect (cached). */
+const defKeys = new WeakMap<BuildingDef, Map<string, readonly string[]>>();
+function keysFor(def: BuildingDef, effect: string): readonly string[] {
+  let m = defKeys.get(def);
+  if (!m) {
+    m = new Map();
+    defKeys.set(def, m);
+  }
+  let k = m.get(effect);
+  if (!k) {
+    k = buildingTargets(def).map((t) => modKey(effect, t));
+    m.set(effect, k);
+  }
+  return k;
+}
+
+function companyModKeys(company: Company | undefined, keys: readonly string[]): number {
+  if (!company) return 1;
+  const m = company.modifiers;
+  let v = 1;
+  for (const key of keys) {
+    const x = m[key];
+    if (x !== undefined && Number.isFinite(x)) v *= x;
+  }
+  return v;
 }
 
 /** Product of company modifiers `<effect>.<t>` over targets. */
 export function companyMod(company: Company | undefined, effect: string, targets: readonly string[]): number {
   if (!company) return 1;
-  const m = company.modifiers;
-  let v = 1;
-  for (const t of targets) {
-    const x = m[`${effect}.${t}`];
-    if (x !== undefined && Number.isFinite(x)) v *= x;
-  }
-  return v;
+  return companyModKeys(company, targets.map((t) => modKey(effect, t)));
 }
 
 /** Product of installed upgrade effects `effect`. */
@@ -62,21 +105,26 @@ export function eventAppliesTo(state: GameState, ev: WorldEvent, b: Building): b
   return false;
 }
 
-/** Product of active world-event effects `<effect>.<t>` applying to the building. */
-export function eventMod(state: GameState, b: Building, effect: string, targets: readonly string[]): number {
+function eventModKeys(state: GameState, b: Building, keys: readonly string[]): number {
   const list = state.events?.active;
   if (!list || !list.length) return 1;
   let v = 1;
   for (const ev of list) {
     let hit = false;
-    for (const t of targets) if (ev.effects[`${effect}.${t}`] !== undefined) hit = true;
+    for (const key of keys) if (ev.effects[key] !== undefined) hit = true;
     if (!hit || !eventAppliesTo(state, ev, b)) continue;
-    for (const t of targets) {
-      const x = ev.effects[`${effect}.${t}`];
+    for (const key of keys) {
+      const x = ev.effects[key];
       if (x !== undefined && Number.isFinite(x)) v *= x;
     }
   }
   return v;
+}
+
+/** Product of active world-event effects `<effect>.<t>` applying to the building. */
+export function eventMod(state: GameState, b: Building, effect: string, targets: readonly string[]): number {
+  if (!state.events?.active?.length) return 1;
+  return eventModKeys(state, b, targets.map((t) => modKey(effect, t)));
 }
 
 /** Sum of additive global/company event effects `key` (e.g. "carbonTax"). */
@@ -93,8 +141,8 @@ export function eventAdditiveFor(state: GameState, key: string, companyId = 0): 
 
 /** Full building multiplier for an effect: company × upgrades × events. */
 export function buildingMod(state: GameState, b: Building, def: BuildingDef, effect: string): number {
-  const targets = buildingTargets(def);
-  return companyMod(state.companies[b.owner], effect, targets) * upgradeMod(b, def, effect) * eventMod(state, b, effect, targets);
+  const keys = keysFor(def, effect);
+  return companyModKeys(state.companies[b.owner], keys) * upgradeMod(b, def, effect) * eventModKeys(state, b, keys);
 }
 
 /** Is a regulation active today? */

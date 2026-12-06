@@ -109,12 +109,17 @@ export function pushHistory(arr: number[], value: number, max: number = HISTORY_
  * Read a company modifier ("<effect>.<target>"). Falls back to "<effect>.all",
  * then to `def`. Modifiers are multiplicative by convention (1 = neutral).
  */
+/** `<effect>.all` for a modifier key (interned). */
+const allKeys = new Map<string, string>();
 export function getModifier(company: Company | undefined, key: string, def = 1): number {
   if (!company) return def;
   const m = company.modifiers;
   if (key in m) return m[key]!;
-  const effect = key.split('.')[0];
-  const all = `${effect}.all`;
+  let all = allKeys.get(key);
+  if (all === undefined) {
+    all = `${key.split('.')[0]}.all`;
+    allKeys.set(key, all);
+  }
   return all in m ? m[all]! : def;
 }
 

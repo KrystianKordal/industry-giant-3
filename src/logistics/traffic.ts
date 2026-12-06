@@ -141,33 +141,37 @@ export function addToLanes(W: number, snap: TrafficSnapshot, v: Vehicle): void {
  * Looks ahead `look` tiles.
  */
 export function freeDistance(state: GameState, snap: TrafficSnapshot, v: Vehicle, look: number): number {
+  if (!snap.lanes.size) return Infinity;
   const W = state.map.width;
   const p = v.path;
   const rail = v.mode === 'rail';
   let best = Infinity;
-  const seen = new Set<number>();
   // arc length from the vehicle to the start of segment j
   let startArc = 0;
+  let prevDir = -1;
+  let dir = p.length > v.pathIndex + 1 ? stepDir(W, p[v.pathIndex]!, p[v.pathIndex + 1]!) : 0;
   for (let j = v.pathIndex; j < p.length - 1; j++) {
     const a = p[j]!;
     const b = p[j + 1]!;
-    const dir = stepDir(W, a, b);
-    const [ux, uy] = unit(dir);
+    const nextDir = j + 2 < p.length ? stepDir(W, b, p[j + 2]!) : -1;
     const seg = dir % 2 ? Math.SQRT2 : 1;
     if (j === v.pathIndex) startArc = -v.pathProgress * seg;
     if (startArc > look) break;
-    const ax = (a % W) + 0.5;
-    const ay = (a - (a % W)) / W + 0.5;
-    const sA = ax * ux + ay * uy;
-    const turnsAfter = j + 2 < p.length && stepDir(W, b, p[j + 2]!) !== dir;
-    for (const tile of [a, b]) {
-      const key = laneKey(tile, dir, rail);
-      if (seen.has(key)) continue;
-      seen.add(key);
-      const list = snap.lanes.get(key);
+    const turnsAfter = nextDir >= 0 && nextDir !== dir;
+    // tile a of this segment was tile b of the previous one (same lane if the direction did not change)
+    for (let k = prevDir === dir ? 1 : 0; k < 2; k++) {
+      const tile = k ? b : a;
+      const list = snap.lanes.get(laneKey(tile, dir, rail));
       if (!list) continue;
+      const [ux, uy] = unit(dir);
+      const ax = (a % W) + 0.5;
+      const ay = (a - (a % W)) / W + 0.5;
+      const sA = ax * ux + ay * uy;
       const lanes = lanesAt(state, v.mode, tile);
-      const ahead: number[] = [];
+      // the `lanes` smallest gaps to vehicles ahead (lanes is 1 or 2)
+      let g1 = Infinity;
+      let g2 = Infinity;
+      let n = 0;
       for (const e of list) {
         if (e.v === v) continue;
         const off = e.s - sA;
@@ -176,23 +180,30 @@ export function freeDistance(state: GameState, snap: TrafficSnapshot, v: Vehicle
         const d = startArc + off;
         // behind us (vehicles at exactly the same spot: the lower id goes first)
         if (d < -1e-6 || (d <= 1e-6 && e.v.id > v.id)) continue;
-        ahead.push(d - e.len);
+        const g = d - e.len;
+        n++;
+        if (g < g1) {
+          g2 = g1;
+          g1 = g;
+        } else if (g < g2) g2 = g;
       }
-      if (ahead.length >= lanes) {
-        ahead.sort((x, z) => x - z);
-        best = Math.min(best, ahead[lanes - 1]!);
-      }
+      if (n >= lanes) best = Math.min(best, lanes >= 2 ? g2 : g1);
     }
     startArc += seg;
+    prevDir = dir;
+    dir = nextDir;
   }
   return best;
 }
 
-/** Arc length (tiles) from the vehicle to the end of its path. */
-export function distanceToEnd(W: number, v: Vehicle): number {
+/**
+ * Arc length (tiles) from the vehicle to the end of its path; stops counting
+ * once past `cap` (returns something > cap then).
+ */
+export function distanceToEnd(W: number, v: Vehicle, cap = Infinity): number {
   const p = v.path;
   let d = 0;
-  for (let j = v.pathIndex; j < p.length - 1; j++) {
+  for (let j = v.pathIndex; j < p.length - 1 && d <= cap; j++) {
     const seg = stepDir(W, p[j]!, p[j + 1]!) % 2 ? Math.SQRT2 : 1;
     d += j === v.pathIndex ? (1 - v.pathProgress) * seg : seg;
   }
