@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DAYS_PER_MONTH, TICKS_PER_DAY } from './constants';
+import { DAYS_PER_MONTH, MS_PER_DAY, TICKS_PER_DAY } from './constants';
 import { createContext } from './context';
 import { startNewGame } from './lifecycle';
 import { advanceCalendar, seasonOf } from './sim';
@@ -66,10 +66,13 @@ describe('sim', () => {
     const ctx = createContext({ headless: true });
     startNewGame(ctx, { seed: 2, mapWidth: 32, mapHeight: 32 });
     ctx.sim.setSpeed(2);
-    for (let i = 0; i < 10; i++) ctx.sim.update(100); // 1 s real at 2x → 2 days
+    for (let i = 0; i < MS_PER_DAY / 100; i++) ctx.sim.update(100); // one day's worth of real time at 2x → 2 days
     expect(ctx.state.time.totalDays).toBe(2);
     ctx.sim.setPaused(true);
     ctx.sim.update(200);
     expect(ctx.state.time.totalDays).toBe(2);
+    ctx.sim.setSpeed(10);
+    for (let i = 0; i < MS_PER_DAY / 100; i++) ctx.sim.update(100); // at 10x → 10 more days
+    expect(ctx.state.time.totalDays).toBe(12);
   });
 });

@@ -25,6 +25,7 @@ export function init(ctx: GameContext): void {
   ctx.input.registerHotkey({ key: '1', description: 'Prędkość ×1', handler: (_e, c) => c.sim.setSpeed(1) });
   ctx.input.registerHotkey({ key: '2', description: 'Prędkość ×2', handler: (_e, c) => c.sim.setSpeed(2) });
   ctx.input.registerHotkey({ key: '3', description: 'Prędkość ×4', handler: (_e, c) => c.sim.setSpeed(4) });
+  ctx.input.registerHotkey({ key: '4', description: 'Prędkość ×10', handler: (_e, c) => c.sim.setSpeed(10) });
   ctx.input.registerHotkey({
     key: 'g',
     description: 'Siatka kafli',

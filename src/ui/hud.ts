@@ -246,6 +246,7 @@ function registerDefaultHudItems(ctx: GameContext, ui: UiManager): void {
         mk('▶', 'Normalna prędkość [1]', () => c.sim.setSpeed(1), '1'),
         mk('▶▶', 'Szybko [2]', () => c.sim.setSpeed(2), '2'),
         mk('▶▶▶', 'Bardzo szybko [3]', () => c.sim.setSpeed(4), '4'),
+        mk('⏩', 'Przewijanie [4]', () => c.sim.setSpeed(10), '10'),
       );
     },
     update(el, c) {

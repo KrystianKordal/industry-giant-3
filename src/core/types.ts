@@ -114,7 +114,7 @@ export const Dir = {
 export type TransportMode = 'road' | 'rail' | 'water' | 'air';
 export type Season = 'spring' | 'summer' | 'autumn' | 'winter';
 /** 1x, 2x, 4x (pause is separate: TimeState.paused). */
-export type GameSpeed = 1 | 2 | 4;
+export type GameSpeed = 1 | 2 | 4 | 10;
 export type Difficulty = 'easy' | 'normal' | 'hard';
 export type GameMode = 'sandbox' | 'campaign';
 export type SocialClass = 'poor' | 'middle' | 'rich';

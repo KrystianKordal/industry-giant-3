@@ -11,8 +11,8 @@ export const GAME_VERSION = '0.1.0';
 // ---------------------------------------------------------------- time
 /** Simulation ticks per game day. dt of a 'tick' system = 1 / TICKS_PER_DAY days. */
 export const TICKS_PER_DAY = 10;
-/** Real milliseconds per game day at speed 1x (1 day ≈ 1 s). */
-export const MS_PER_DAY = 1000;
+/** Real milliseconds per game day at speed 1x (1 day = 2.5 s, month ≈ 75 s, year ≈ 15 min). */
+export const MS_PER_DAY = 2500;
 export const DAYS_PER_MONTH = 30;
 export const MONTHS_PER_YEAR = 12;
 export const DAYS_PER_YEAR = DAYS_PER_MONTH * MONTHS_PER_YEAR;

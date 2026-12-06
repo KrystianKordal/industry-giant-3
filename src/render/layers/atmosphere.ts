@@ -2,7 +2,7 @@
  * Atmosphere: cloud shadows (z=52), night tint (z=55, screen), night lights
  * (z=56, additive), weather precipitation/fog (z=57, screen), tilt-shift
  * (z=66, screen). Day/night follows sim time with a visual cycle of
- * DAY_NIGHT_CYCLE_DAYS game days (a real game day lasts ~1 s, too short).
+ * DAY_NIGHT_CYCLE_DAYS game days (a real game day lasts ~2.5 s at 1x, too short).
  */
 import { TILE_SIZE } from '../../core/constants';
 import type { GameContext } from '../../core/context';

@@ -207,7 +207,7 @@ export const helpPanel: PanelDef = {
           h('div', { class: 'ig-section-title' }, 'Kamera i czas'),
           row('W A S D / strzałki', 'przesuń mapę (Shift = szybciej)'),
           row('Spacja', 'pauza'),
-          row('1 / 2 / 3', 'prędkość ×1 / ×2 / ×4'),
+          row('1 / 2 / 3 / 4', 'prędkość ×1 / ×2 / ×4 / ×10'),
           row('Esc', 'anuluj · zamknij okno · menu gry'),
           h('div', { class: 'ig-section-title' }, 'Wskazówki'),
           h(

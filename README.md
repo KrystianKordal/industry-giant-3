@@ -47,7 +47,7 @@ a w konsoli przeglądarki dostępny jest `window.ig3` (kontekst gry).
 |---|---|
 | W A S D / strzałki | przesuwanie mapy (Shift = szybciej) |
 | Spacja | pauza / wznowienie |
-| 1 / 2 / 3 | prędkość ×1 / ×2 / ×4 |
+| 1 / 2 / 3 / 4 | prędkość ×1 / ×2 / ×4 / ×10 (dzień przy ×1 = 2,5 s) |
 | Esc | anuluj narzędzie → zamknij okno → menu gry (pauza) |
 | B | menu budowy |
 | R / T | drogi / tory (w narzędziu budowy R = obrót budynku) |
