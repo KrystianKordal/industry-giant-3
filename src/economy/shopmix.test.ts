@@ -4,7 +4,7 @@ import { addStock } from '../core/util';
 import { createHarness } from './testing';
 
 /** Meat sold in a month by a food shop in the city centre, with or without bread on the shelf too. */
-function meatSold(withBread: boolean): { meat: number; bread: number; meatDemand: number } {
+function meatSold(withBread: boolean): { meat: number; bread: number; meatDemand: number; use: number } {
   const h = createHarness({ population: 20000 });
   const eco = h.ctx.services.economy;
   const pid = h.state.playerCompanyId;
@@ -24,7 +24,7 @@ function meatSold(withBread: boolean): { meat: number; bread: number; meatDemand
     if (withBread) addStock(S.input, 'bread', Math.max(0, 60 - (S.input['bread']?.qty ?? 0)), 0.7);
     h.ctx.sim.advanceDays(1);
   }
-  return { meat, bread, meatDemand: h.city.demand['meat']?.monthly ?? 0 };
+  return { meat, bread, meatDemand: h.city.demand['meat']?.monthly ?? 0, use: S.shop?.throughput?.use ?? -1 };
 }
 
 describe('shop capacity is shared fairly between products', () => {
@@ -35,5 +35,7 @@ describe('shop capacity is shared fairly between products', () => {
     // bread must not eat the whole daily capacity just because it comes first alphabetically
     expect(mixed.meat).toBeGreaterThan(alone.meat * 0.2); // share of the capacity by demand (bread is wanted more)
     expect(mixed.bread).toBeGreaterThan(0);
+    // the throughput indicator shows the shop is maxed out (a big city wants more than one small shop sells)
+    expect(mixed.use).toBeGreaterThan(0.9);
   });
 });

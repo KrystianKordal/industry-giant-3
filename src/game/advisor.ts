@@ -108,7 +108,7 @@ export function analyse(ctx: GameContext, s: GameState): Tip[] {
     } else if (b.status === 'noCustomers') {
       tips.push({ id: `customers:${b.id}`, priority: 45, title: 'Sklep bez klientów', text: `${bname(ctx, b)} nie ma klientów — w jego promieniu nie mieszka nikt. Stawiaj sklepy wśród domów mieszkańców.`, target: { kind: 'building', id: b.id }, cooldown: 90 });
     }
-    if (def.category === 'shop' && b.status === 'ok' && (b.stats.utilizationHistory.at(-1) ?? 0) >= 0.95)
+    if (def.category === 'shop' && b.status === 'ok' && (b.shop?.throughput?.use ?? 0) >= 0.95)
       tips.push({ id: `shopfull:${b.id}`, priority: 38, title: 'Sklep na pełnych obrotach', text: `${bname(ctx, b)} sprzedaje tyle, ile zdąży obsłużyć (wszystkie produkty dzielą jedną przepustowość). Postaw obok kolejny sklep albo go powiększ — popyt w mieście jest większy.`, target: { kind: 'building', id: b.id }, cooldown: 150 });
     if (b.workers.employed > 0 && moraleOf(b) < 0.35)
       tips.push({ id: `morale:${b.id}`, priority: 40, level: 'warning', title: 'Niezadowolona załoga', text: `${bname(ctx, b)}: morale ${moraleLabel(moraleOf(b))} — niższa wydajność i ryzyko strajku. Podnieś płace w panelu budynku.`, target: { kind: 'building', id: b.id }, cooldown: 120 });

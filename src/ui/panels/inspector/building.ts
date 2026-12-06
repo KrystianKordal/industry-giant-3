@@ -20,6 +20,9 @@ import { focusTarget } from '../../ui';
 import type { PanelInstance } from '../../types';
 import { dyn, kv, stockList } from './common';
 
+/** Shop throughput colour: calm blue while there is room, amber → red when maxed out. */
+const shopUseColor = (u: number): string => (u >= 0.97 ? '#d0503a' : u >= 0.85 ? '#e0a030' : '#4a90d0');
+
 /** Buildings of the player that could receive `b`'s outputs / supply its inputs, nearest first. */
 export function connectionCandidates(ctx: GameContext, b: Building): { building: Building; dir: 'out' | 'in'; products: string[]; dist: number }[] {
   const st = ctx.state;
@@ -312,22 +315,21 @@ export function renderBuildingInspector(p: PanelInstance, ctx: GameContext, id: 
           `Klienci w zasięgu: ${formatNumber(Math.round(people))} mieszk. · ` + reach.map((c) => `🏙️ ${c.city.name} ${formatPercent(c.share)}`).join(', '),
         ),
       );
-      // throughput: salesPerDay is shared by all products on the shelves
-      const days = Math.max(1, ctx.state.time.day - 1 + ctx.state.time.dayFraction);
-      let soldAll = 0;
-      for (const k in b.stats.soldMonth) soldAll += b.stats.soldMonth[k]!;
-      const perDay = soldAll / days;
-      const capDay = (def?.salesPerDay ?? 12) * Math.max(0, b.efficiency);
-      const lastUtil = b.stats.utilizationHistory.at(-1) ?? 0;
-      const full = capDay > 0 && (perDay >= capDay * 0.9 || lastUtil >= 0.9);
-      el.append(
-        h(
-          'div',
-          { class: full ? 'ig-warn ig-small' : 'ig-small ig-muted' },
-          `Obroty: ${formatNumber(perDay, 1)} / ok. ${formatNumber(capDay, 1)} szt. dziennie (wszystkie produkty razem)` +
-            (full ? ' — sklep sprzedaje na pełnych obrotach: postaw kolejny sklep albo go powiększ (+50%).' : ''),
-        ),
-      );
+      // throughput: salesPerDay is shared by all products on the shelves (economy sets shop.throughput daily)
+      const tp = b.shop?.throughput;
+      if (tp) {
+        const full = tp.use >= 0.9;
+        el.append(
+          h(
+            'div',
+            { class: 'ig-demand-row' },
+            h('span', null, '🧾 Obroty'),
+            meter(tp.use, { color: shopUseColor(tp.use), width: 70, label: 'Wykorzystanie przepustowości sklepu (średnia z ostatnich dni). Wszystkie produkty dzielą jedną przepustowość.' }),
+            h('span', { class: 'ig-small ig-muted' }, `${formatPercent(tp.use)} · dziś ${formatNumber(tp.sold, 1)} / ${formatNumber(tp.cap, 1)} szt. (wszystkie produkty razem)`),
+          ),
+        );
+        if (full) el.append(h('div', { class: 'ig-warn ig-small' }, '⚠ Sklep sprzedaje na pełnych obrotach — postaw kolejny sklep albo go powiększ (+50% obrotów).'));
+      }
       for (const pid of def?.sells ?? []) {
         const dm = city.demand[pid];
         if (!dm) continue;

@@ -299,6 +299,8 @@ export interface UserSettings {
   showProductLabels: boolean;
   /** Residents' cars on city streets (render only). */
   showCityTraffic: boolean;
+  /** Throughput bar under own shops on the map. */
+  showShopThroughput: boolean;
   dayNightCycle: boolean;
   tiltShift: boolean;
   showFps: boolean;
@@ -702,6 +704,12 @@ export interface ShopConfig {
   priceFactor: number;
   /** Products this shop is allowed to sell (empty = all its def allows). */
   assortment: ProductId[];
+  /**
+   * Throughput (set daily by sales): `cap` units it can sell today (all products
+   * together; salesPerDay × staff efficiency × upgrades), `sold` today, `use` =
+   * smoothed share of the capacity used (~1 week average, 0..1).
+   */
+  throughput?: { cap: number; sold: number; use: number };
 }
 
 export interface HubConfig {

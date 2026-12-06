@@ -101,6 +101,7 @@ export const settingsPanel: PanelDef = {
       check('showGrid', 'Siatka kafli [G]'),
       check('showProductLabels', 'Etykiety produktów nad zakładami [L]'),
       check('showCityTraffic', 'Ruch uliczny w miastach'),
+      check('showShopThroughput', 'Pasek obrotów pod sklepami'),
       check('dayNightCycle', 'Cykl dnia i nocy oraz pór roku'),
       check('tiltShift', 'Efekt tilt-shift (miniatura)'),
       check('reducedMotion', 'Ogranicz animacje'),

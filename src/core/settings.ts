@@ -19,6 +19,7 @@ export const DEFAULT_USER_SETTINGS: UserSettings = {
   showGrid: false,
   showProductLabels: true,
   showCityTraffic: true,
+  showShopThroughput: true,
   dayNightCycle: true,
   tiltShift: false,
   showFps: false,

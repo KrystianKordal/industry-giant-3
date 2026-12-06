@@ -175,6 +175,19 @@ export function createBuildingsLayer(ctx: GameContext, fx: Effects): LayerDef {
         drawEmoji(g, icon, bx, by, r * 1.35, r * 1.35 * z * rc.dpr);
       }
 
+      // shop throughput bar (own shops): how much of its daily capacity it uses
+      const tp = b.shop?.throughput;
+      if (tp && !far && !building && rc.ppt >= 14 && b.owner === state.playerCompanyId && rc.ctx.userSettings.showShopThroughput !== false) {
+        const bw = w * 0.84;
+        const bh = Math.max(2.5, badgeWorld(4));
+        const bx = x + (w - bw) / 2;
+        const by = y + h + Math.max(1.5, badgeWorld(2.5));
+        g.fillStyle = 'rgba(20,22,28,0.7)';
+        g.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
+        g.fillStyle = tp.use >= 0.97 ? '#e0583e' : tp.use >= 0.85 ? '#f0b040' : '#5aa8e8';
+        g.fillRect(bx, by, bw * Math.max(0, Math.min(1, tp.use)), bh);
+      }
+
       // construction progress bar
       if (building) {
         const bw = w * 0.8;

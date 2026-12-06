@@ -55,6 +55,8 @@ interface ShopRun {
   quota: Map<ProductId, number>;
   /** Sold today per product. */
   usedP: Map<ProductId, number>;
+  /** Today's capacity (all products together). */
+  cap: number;
 }
 
 /**
@@ -176,7 +178,9 @@ function runShops(ctx: GameContext, acc: Acc): void {
       covered: 0,
       quota: new Map(),
       usedP: new Map(),
+      cap: 0,
     };
+    run.cap = run.left;
     runs.push(run);
     for (const c of Object.values(state.cities)) {
       if (!mayReach(state, c, run.cx, run.cy, run.r)) continue;
@@ -289,6 +293,14 @@ function runShops(ctx: GameContext, acc: Acc): void {
         }
       }
     }
+  }
+  // throughput indicator (inspector / map): today's capacity, sales, smoothed use
+  for (const run of runs) {
+    const sh = run.b.shop;
+    if (!sh) continue;
+    const u = run.cap > 1e-9 ? clamp(run.sold / run.cap, 0, 1) : 0;
+    const prev = sh.throughput?.use ?? u;
+    sh.throughput = { cap: Math.round(run.cap * 100) / 100, sold: Math.round(run.sold * 100) / 100, use: Math.round((prev + (u - prev) * 0.25) * 1000) / 1000 };
   }
   // utilization sample for shops
   const ext = econExt(state);
