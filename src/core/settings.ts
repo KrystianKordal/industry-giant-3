@@ -17,6 +17,7 @@ export const DEFAULT_USER_SETTINGS: UserSettings = {
   scrollSpeed: 1,
   autosaveMonths: 3,
   showGrid: false,
+  showProductLabels: true,
   dayNightCycle: true,
   tiltShift: false,
   showFps: false,

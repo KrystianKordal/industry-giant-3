@@ -64,6 +64,7 @@ a w konsoli przeglądarki dostępny jest `window.ig3` (kontekst gry).
 | N | powiadomienia |
 | M | minimapa pokaż/ukryj |
 | G | siatka kafli |
+| L | etykiety produktów nad zakładami |
 | O / Shift+O | następna nakładka mapy / wyłącz nakładkę |
 | = / - | przybliż / oddal |
 | Ctrl+S | szybki zapis |

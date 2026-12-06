@@ -295,6 +295,8 @@ export interface UserSettings {
   /** Autosave every N game months (0 = off). */
   autosaveMonths: number;
   showGrid: boolean;
+  /** Pills under producing buildings with what they make (hotkey L). */
+  showProductLabels: boolean;
   dayNightCycle: boolean;
   tiltShift: boolean;
   showFps: boolean;

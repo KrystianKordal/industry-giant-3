@@ -99,6 +99,7 @@ export const settingsPanel: PanelDef = {
       ),
       h('div', { class: 'ig-section-title' }, 'Grafika'),
       check('showGrid', 'Siatka kafli [G]'),
+      check('showProductLabels', 'Etykiety produktów nad zakładami [L]'),
       check('dayNightCycle', 'Cykl dnia i nocy oraz pór roku'),
       check('tiltShift', 'Efekt tilt-shift (miniatura)'),
       check('reducedMotion', 'Ogranicz animacje'),

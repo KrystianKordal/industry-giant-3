@@ -8,6 +8,7 @@ import { createAtmosphereLayers } from './layers/atmosphere';
 import { createBuildingsLayer } from './layers/buildings';
 import { createLabelLayers } from './layers/labels';
 import { createNetworkLayer } from './layers/network';
+import { createProductLabelLayer } from './layers/productLabels';
 import { createSelectionLayer } from './layers/selection';
 import { createTerrainLayer, terrainCacheRef } from './layers/terrain';
 import { createVehiclesLayer } from './layers/vehicles';
@@ -29,6 +30,7 @@ export function init(ctx: GameContext): void {
     ...r.fxLayers,
     ...createAtmosphereLayers(ctx),
     createOverlayLayer(r.overlays),
+    createProductLabelLayer(ctx),
     ...createLabelLayers(ctx),
     createSelectionLayer(ctx),
     perfLayer(r),

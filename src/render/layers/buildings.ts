@@ -150,11 +150,14 @@ export function createBuildingsLayer(ctx: GameContext, fx: Effects): LayerDef {
 
       // product / building icon
       const prod = mainProduct(ctx, b, def);
-      const icon = far ? def.icon : (prod?.icon ?? def.icon);
+      const producer = !!(b.recipeId ?? def.recipes[0]);
+      // far: producers show what they make, other buildings what they are
+      const icon = far && !producer ? def.icon : (prod?.icon ?? def.icon);
       if (far) {
         const s = Math.min(Math.min(w, h) * 0.9, badgeWorld(18));
         if (s * z >= 7) drawEmoji(g, icon, x + w / 2, y + h / 2, s, s * z * rc.dpr);
-      } else if (rc.ppt >= 14) {
+      } else if (rc.ppt >= 14 && !(producer && rc.ctx.userSettings.showProductLabels !== false)) {
+        // (producers get a full product label instead, see productLabels.ts)
         const r = Math.min(T * 0.34, badgeWorld(11));
         const bx = x + r + 2;
         const by = y + h - r - 2;

@@ -112,6 +112,7 @@ export function init(ctx: GameContext): void {
     isActive: (c) => c.userSettings.showGrid,
   });
 
+
   // ---------------------------------------------------------------- hotkeys
   const help = (): void => ui.togglePanel('help');
   ctx.input.registerHotkey({ key: 'f1', description: 'Pomoc i skróty', inGame: false, handler: help });
