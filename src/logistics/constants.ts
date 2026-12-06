@@ -43,6 +43,10 @@ export const MIN_CONGESTION_FACTOR = 0.25;
 // ---------------------------------------------------------------- traffic (road & rail)
 /** Lanes per direction by road level (dirt, paved, highway). Opposite directions never block each other. */
 export const ROAD_LANES = [1, 1, 1, 2] as const;
+/** City traffic (cityTraffic.ts): max slowdown of road vehicles in the dense core of a big city. */
+export const CITY_TRAFFIC_SLOW = 0.3;
+/** City population at which its streets reach full traffic. */
+export const CITY_TRAFFIC_POP_REF = 40000;
 /** Min distance (tiles) between the centres of two road vehicles in one lane. */
 export const ROAD_GAP = 0.5;
 /** Train length (tiles) = locomotive + wagons; the follower keeps this much distance (+ margin). */

@@ -11,6 +11,7 @@ import type { GameContext } from '../core/context';
 import { TileFlag, type Building, type GameState, type TileIndex, type TransportMode } from '../core/types';
 import type { DataRegistry } from '../data/registry';
 import { accessTiles, isWaterTile } from './access';
+import { cityTrafficKey, cityTrafficSpeed, syncCityTraffic } from './cityTraffic';
 import { MAX_SEARCH_NODES, RAIL_SPEED_MULT, ROAD_SPEED_MULT } from './constants';
 import { DIR_BITS } from './network';
 import { rt } from './runtime';
@@ -49,7 +50,7 @@ export function canStep(state: GameState, data: DataRegistry, mode: TransportMod
 }
 
 function stepCost(state: GameState, mode: TransportMode, j: TileIndex): number {
-  if (mode === 'road') return 1 / (ROAD_SPEED_MULT[state.network.road[j]!] ?? 1);
+  if (mode === 'road') return 1 / ((ROAD_SPEED_MULT[state.network.road[j]!] ?? 1) * cityTrafficSpeed(state, j));
   if (mode === 'rail') return 1 / (RAIL_SPEED_MULT[state.network.rail[j]!] ?? 1);
   return 1;
 }
@@ -65,6 +66,7 @@ export function searchNetwork(ctx: GameContext, mode: TransportMode, sources: re
   const state = ctx.state;
   const data = ctx.data;
   const { width: W, height: H } = state.map;
+  if (mode === 'road') syncCityTraffic(state);
   if (mode === 'air') return [sources[0]!, goals[0]!];
   const goalSet = goals.length > 8 ? new Set(goals) : null;
   let gx0 = W;
@@ -141,9 +143,11 @@ export function searchNetwork(ctx: GameContext, mode: TransportMode, sources: re
 
 function cacheCheck(ctx: GameContext): Map<string, TileIndex[] | null> {
   const r = rt(ctx);
-  if (r.cacheVersion !== ctx.state.network.version || r.pathCache.size > 20000) {
+  // road costs include city traffic (cityTraffic.ts), which changes monthly
+  const key = cityTrafficKey(ctx.state);
+  if (r.cacheVersion !== key || r.pathCache.size > 20000) {
     r.pathCache.clear();
-    r.cacheVersion = ctx.state.network.version;
+    r.cacheVersion = key;
   }
   return r.pathCache;
 }

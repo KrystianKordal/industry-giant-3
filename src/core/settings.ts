@@ -18,6 +18,7 @@ export const DEFAULT_USER_SETTINGS: UserSettings = {
   autosaveMonths: 3,
   showGrid: false,
   showProductLabels: true,
+  showCityTraffic: true,
   dayNightCycle: true,
   tiltShift: false,
   showFps: false,

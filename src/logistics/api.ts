@@ -18,6 +18,7 @@ import { sellValue, tileCapacity, vehiclePrice } from './vehicles';
 export { Dir } from '../core/types';
 export { DIR_BITS, bestLevel, levelName, levelUnlocked, maxLevel } from './network';
 export { vehiclePrice };
+export { cityTrafficLevel, cityTrafficLevelFast, cityTrafficSpeed, syncCityTraffic } from './cityTraffic';
 
 // ---------------------------------------------------------------- network masks
 /** Road level (0 none, 1 dirt, 2 paved, 3 highway). */

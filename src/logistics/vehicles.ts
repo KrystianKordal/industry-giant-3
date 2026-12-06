@@ -24,6 +24,7 @@ import type { BuildingId, CompanyId, GameState, ProductId, Route, RouteId, TileI
 import { clamp, getModifier, pushHistory, stockTotal } from '../core/util';
 import { accessTiles, buildingName, stationModeOf, supportsMode } from './access';
 import { loadAtStop, loadFraction, unloadAtStop } from './cargo';
+import { cityTrafficSpeed, syncCityTraffic } from './cityTraffic';
 import {
   BREAKDOWN_BASE,
   BREAKDOWN_WEAR,
@@ -123,7 +124,7 @@ export function baseSpeed(ctx: GameContext, v: Vehicle): number {
   const company = ctx.state.companies[v.owner];
   const i = vehicleTile(ctx.state, v);
   let s = def.speed * getModifier(company, `speed.${v.mode}`) * (0.7 + 0.3 * v.condition);
-  if (v.mode === 'road') s *= ROAD_SPEED_MULT[ctx.state.network.road[i]!] ?? 1;
+  if (v.mode === 'road') s *= (ROAD_SPEED_MULT[ctx.state.network.road[i]!] ?? 1) * cityTrafficSpeed(ctx.state, i);
   else if (v.mode === 'rail') s *= RAIL_SPEED_MULT[ctx.state.network.rail[i]!] ?? 1;
   if (v.mode === 'rail' && v.wagons > 0 && def.wagons) s *= 1 - 0.04 * Math.max(0, v.wagons - def.wagons.min);
   return s * envSpeed(ctx, v);
@@ -183,6 +184,7 @@ function tileCenter(W: number, i: TileIndex): [number, number] {
 export function vehicleTick(state: GameState, dt: number, ctx: GameContext): void {
   const r = rt(ctx);
   r.pathBudget = PATH_BUDGET_PER_TICK;
+  syncCityTraffic(state);
   const occ = r.occ;
   for (const t of r.occTiles) occ[t] = 0;
   r.occTiles.length = 0;

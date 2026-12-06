@@ -99,7 +99,10 @@ W trybie swobodnym:
   jakość towarów, produkty uboczne i odpady, psucie się żywności.
 - **Logistyka**: drogi (gruntowe/utwardzone/autostrady), tory (zwykłe/zelektryfikowane/KDP), mosty,
   szlaki wodne i drony; ciężarówki, pociągi z wagonami, statki; stacje, porty, magazyny/huby,
-  trasy wieloprzystankowe z rozkazami załadunku/rozładunku, korki i przepustowość.
+  trasy wieloprzystankowe z rozkazami załadunku/rozładunku. **Ruch drogowy**: pojazdy jadą jeden
+  za drugim i tworzą korki (autostrada = 2 pasy), budynki rozładowują kilka pojazdów naraz, pociągi
+  czekają w odstępie długości składu. **Ruch miejski**: po ulicach jeżdżą dorożki, a później auta
+  i autobusy mieszkańców; w centrach dużych miast ciężarówki jadą do 30% wolniej, więc obwodnice się opłacają.
 - **Żywe miasta**: popyt zależny od klas społecznych, epoki, pory roku i preferencji; wzrost miast
   zależny od zadowolenia; rynek pracy i opinia miasta o firmie (pozwolenia na budowę).
 - **Ekonomia**: ceny z podaży i popytu, eksport, P&L, kredyty, wycena firmy, podatki, bankructwo.

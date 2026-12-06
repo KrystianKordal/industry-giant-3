@@ -2,6 +2,7 @@
 import type { GameContext } from '../../../core/context';
 import { formatMoney, formatNumber, formatPercent, formatSignedMoney } from '../../../core/format';
 import { stockTotal } from '../../../core/util';
+import { cityTrafficLevel } from '../../../logistics/api';
 import { lineChart } from '../../charts';
 import { badge, button, confirmDialog, goodColor, meter, section, select } from '../../components';
 import { h } from '../../dom';
@@ -37,6 +38,8 @@ export function renderVehicleInspector(p: PanelInstance, ctx: GameContext, id: n
   }, { icon: '🎥', small: true, title: 'Kamera podąża za pojazdem' });
   p.onClose = () => offFrame?.();
 
+  const cityBusy = (v: NonNullable<ReturnType<typeof get>>): boolean =>
+    v.mode === 'road' && v.status === 'moving' && cityTrafficLevel(ctx.state, Math.floor(v.y) * ctx.state.map.width + Math.floor(v.x)) > 0.35;
   const head = dyn((el) => {
     const v = get()!;
     el.append(
@@ -51,10 +54,11 @@ export function renderVehicleInspector(p: PanelInstance, ctx: GameContext, id: n
           badge(VEHICLE_STATUS[v.status] ?? v.status, v.status === 'noPath' || v.status === 'broken' ? 'neg' : v.status === 'idle' || v.status === 'waiting' ? 'warn' : 'pos'),
           v.status === 'moving' && (v.jam ?? 0) > 0.1 ? badge('🚦 Stoi w korku', 'warn') : null,
           v.status === 'moving' && (v.jam ?? 0) < 0 ? badge('↪ Przeciska się', 'warn') : null,
+          cityBusy(v) ? badge('🏙️ Ruch miejski', 'dim', 'Zatłoczone ulice miasta spowalniają pojazd — rozważ obwodnicę') : null,
         ),
       ),
     );
-  }, '', () => { const v = get(); return `${v?.status}|${(v?.jam ?? 0) > 0.1 ? 1 : (v?.jam ?? 0) < 0 ? -1 : 0}`; });
+  }, '', () => { const v = get(); return `${v?.status}|${(v?.jam ?? 0) > 0.1 ? 1 : (v?.jam ?? 0) < 0 ? -1 : 0}|${v && cityBusy(v) ? 1 : 0}`; });
   p.body.append(head.el, h('div', { class: 'ig-row' }, followBtn, button('', () => focusTarget(ctx, { kind: 'vehicle', id }, false), { icon: '📍', small: true, variant: 'ghost', title: 'Pokaż na mapie' })));
 
   // route assignment

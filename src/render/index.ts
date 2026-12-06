@@ -6,6 +6,7 @@
 import type { GameContext } from '../core/context';
 import { createAtmosphereLayers } from './layers/atmosphere';
 import { createBuildingsLayer } from './layers/buildings';
+import { createCityTrafficLayers } from './layers/cityTraffic';
 import { createLabelLayers } from './layers/labels';
 import { createNetworkLayer } from './layers/network';
 import { createProductLabelLayer } from './layers/productLabels';
@@ -26,6 +27,7 @@ export function init(ctx: GameContext): void {
     createWaterLayer(),
     createNetworkLayer(ctx),
     createBuildingsLayer(ctx, r.fx),
+    ...createCityTrafficLayers(ctx),
     createVehiclesLayer(ctx, r.fx),
     ...r.fxLayers,
     ...createAtmosphereLayers(ctx),

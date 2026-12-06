@@ -297,6 +297,8 @@ export interface UserSettings {
   showGrid: boolean;
   /** Pills under producing buildings with what they make (hotkey L). */
   showProductLabels: boolean;
+  /** Residents' cars on city streets (render only). */
+  showCityTraffic: boolean;
   dayNightCycle: boolean;
   tiltShift: boolean;
   showFps: boolean;
