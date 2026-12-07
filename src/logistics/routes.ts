@@ -24,7 +24,7 @@ import { DRONE_RANGE, MODE_NAMES, ROUTE_COLORS } from './constants';
 import { bestLevel, buildNetwork, estimatePath, planBetween, checkTile } from './network';
 import { findBuildingPath } from './pathfinding';
 import { invalidatePaths } from './runtime';
-import { buyVehicle, pickVehicleType } from './vehicles';
+import { buyVehicle, pickVehicleType } from './fleet';
 
 export const loadOrder = (products: ProductId[] | 'all' = 'all', limit = 0): RouteOrder => ({ action: 'load', products, limit });
 export const unloadOrder = (products: ProductId[] | 'all' = 'all', limit = 0): RouteOrder => ({ action: 'unload', products, limit });

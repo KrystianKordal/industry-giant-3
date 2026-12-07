@@ -6,7 +6,7 @@ import type { LogisticsService } from '../core/services';
 import { buildNetwork, estimatePath, planBetween, removeNetwork } from './network';
 import { findTilePath } from './pathfinding';
 import { autoConnect, createRoute, isConnected, removeRoute, suggestRoutes, updateRoute } from './routes';
-import { assignVehicle, buyVehicle, sellVehicle } from './vehicles';
+import { assignVehicle, buyVehicle, sellVehicle } from './fleet';
 
 export function createLogisticsService(ctx: GameContext): LogisticsService {
   return {

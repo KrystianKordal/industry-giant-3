@@ -14,7 +14,7 @@ import type { ToolDef, ToolStatus } from '../../input/types';
 import { buildingName, stationModeOf, supportsMode } from '../access';
 import { MODE_ICONS, MODE_NAMES } from '../constants';
 import { defaultStops, tradableProducts } from '../routes';
-import { pickVehicleType } from '../vehicles';
+import { pickVehicleType } from '../fleet';
 import { buildingCenter, fail, label, money, T, tileOf } from './common';
 
 export interface RouteToolArgs {
