@@ -24,12 +24,14 @@ i całych firm AI (wrogie przejęcie), cel „Monopolista”.
 src/
   main.ts                 bootstrap, menu główne
   core/                   types.ts (CAŁY stan gry), state.ts, bus.ts (EventBus), rng.ts,
-                          sim.ts (pętla fixed-step + rejestr systemów), save.ts
+                          sim.ts (pętla fixed-step + rejestr systemów), save.ts,
+                          catchment.ts / shop.ts / morale.ts (wspólne reguły sklepów i płac)
   data/                   products.ts, buildings.ts, eras.ts, vehicles.ts, tech.ts, names.ts,
                           registry.ts (ładowanie + mody JSON)
   world/                  mapgen.ts, cities.ts, weather.ts, events.ts
   economy/                production.ts, market.ts, finance.ts, research.ts, ecology.ts, workforce.ts
-  logistics/              network.ts (drogi/tory), pathfinding.ts, vehicles.ts, routes.ts, hubs.ts
+  logistics/              network.ts (drogi/tory), pathfinding.ts, vehicles.ts (ruch), traffic.ts (kolejki),
+                          cityTraffic.ts (ruch miejski), fleet.ts (kupno/sprzedaż), routes.ts, hubs.ts
   ai/                     competitor.ts
   game/                   scenarios.ts, goals.ts, advisor.ts (mentor + podpowiedzi), blueprints.ts
   render/                 renderer.ts, camera.ts, layers/*, sprites.ts (proceduralne rysowanie)
@@ -125,6 +127,22 @@ Zasady:
 - [x] Zwycięstwo w grze swobodnej „Monopolista” (wszyscy rywale przejęci/zbankrutowani albo 60% sprzedaży) z możliwością gry dalej
 - [x] Projekty prestiżowe: Pomnik przemysłu, Uniwersytet techniczny, Wieżowiec korporacyjny (po jednym na firmę)
 - [x] Wykres liniowy: „ładne” podziałki osi Y bez powtórzonych etykiet przy płaskich/zerowych danych
+
+### Etap 4 — dopracowanie po playteście (2)
+- [x] Ruch drogowy i kolejowy: pojazdy w kolejce, autostrada = 2 pasy, stanowiska rozładunku, anty-zator
+- [x] Ruch miejski: spowolnienie w centrach dużych miast (opłacają się obwodnice), auta/dorożki/autobusy mieszkańców
+- [x] Sklepy: klienci liczeni z domów w promieniu sklepu; wspólna przepustowość wszystkich produktów, wskaźnik obrotów
+- [x] Płace i morale załogi (wydajność, jakość, strajki, kolejność zatrudniania)
+- [x] Etykiety produktów nad zakładami [V], prędkość ×10, łagodniejsze psucie się żywności
+- [x] Refactor: martwy kod, wspólne skale (`core/shop.ts`), inspektor budynku w sekcjach, `fleet.ts`,
+      cache ruchu miejskiego bez hasha, odcisk symulacji (`npm run fingerprint`), `CLAUDE.md`
+
+### Dług techniczny (świadomie odłożony)
+- [ ] Długi test (`IG3_LONG=1`, 180 lat, ~800 pojazdów) trwa ~40 min — sprofilować symulację przy setkach pojazdów
+- [ ] Duże fabryki warstw renderowania (`render/layers/terrain.ts`, `cityTraffic.ts`, `vehicles.ts`) i `ai/competitor.ts`
+      — dzielić przy najbliższej większej zmianie w danym pliku, nie zawczasu
+- [ ] UI nie ma testów automatycznych (sprawdzane ręcznie w przeglądarce) — rozważyć smoke test Playwright
+      (start gry, otwarcie każdego panelu, brak błędów w konsoli)
 
 ### Świadomie poza zakresem (możliwe rozszerzenia)
 - [ ] Grafika 3D / izometryczna, multiplayer, Steam Workshop
