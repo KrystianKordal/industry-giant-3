@@ -13,12 +13,14 @@ import { loadFraction } from './cargo';
 import { TRAFFIC_REF } from './constants';
 import { findBuildingPath } from './pathfinding';
 import { tryRt } from './runtime';
-import { sellValue, tileCapacity, vehiclePrice } from './vehicles';
+import { inJam } from './traffic';
+import { sellValue, stopBuilding, vehiclePrice } from './vehicles';
 
 export { Dir } from '../core/types';
 export { DIR_BITS, bestLevel, levelName, levelUnlocked, maxLevel } from './network';
 export { vehiclePrice };
 export { cityTrafficLevel, cityTrafficLevelFast, cityTrafficSpeed, syncCityTraffic } from './cityTraffic';
+export { inJam, squeezing } from './traffic';
 
 // ---------------------------------------------------------------- network masks
 /** Road level (0 none, 1 dirt, 2 paved, 3 highway). */
@@ -106,27 +108,13 @@ export function vehicleStatusLabel(v: Vehicle): string {
 }
 
 /** Id of the building the vehicle heads to / is at (0 = none). */
-export function vehicleTarget(state: GameState, v: Vehicle): BuildingId {
-  const r = v.routeId ? state.routes[v.routeId] : undefined;
-  return r?.stops[v.stopIndex]?.buildingId ?? 0;
-}
+export const vehicleTarget = (state: GameState, v: Vehicle): BuildingId => stopBuilding(state, v);
 
 // ---------------------------------------------------------------- congestion / traffic
 /** Vehicles currently on the tile (runtime occupancy, updated every tick). */
 export function tileOccupancy(ctx: GameContext, i: TileIndex): number {
   const r = tryRt(ctx);
   return r ? r.occ[i]! : 0;
-}
-
-/** Occupancy / capacity for the tile (>1 = congested). Uses road capacity when a road exists. */
-export function congestionAt(ctx: GameContext, i: TileIndex): number {
-  const st = ctx.tryState();
-  const r = tryRt(ctx);
-  if (!st || !r) return 0;
-  const o = r.occ[i]!;
-  if (!o) return 0;
-  const mode: TransportMode = st.network.road[i] ? 'road' : st.network.rail[i] ? 'rail' : 'water';
-  return o / tileCapacity(st, mode, i);
 }
 
 /** Raw occupancy array (do not mutate) — for heatmaps. null when no game. */
@@ -141,7 +129,7 @@ export interface RouteUtilisation {
   vehicles: number;
   /** EMA of the load fraction on departure (0..1). */
   avgLoad: number;
-  /** Avg congestion (occupancy/capacity) over the tiles where its vehicles are now. */
+  /** Share of its vehicles standing in a traffic queue right now (0..1, see traffic.ts). */
   congestion: number;
   /** Units delivered last closed month. */
   throughput: number;
@@ -158,15 +146,14 @@ export function routeUtilisation(ctx: GameContext, routeId: RouteId): RouteUtili
   res.vehicles = r.vehicleIds.length;
   res.avgLoad = rtm?.routeLoad.get(routeId) ?? 0;
   res.throughput = r.stats.throughputHistory[r.stats.throughputHistory.length - 1] ?? 0;
-  let c = 0;
+  let jammed = 0;
   for (const id of r.vehicleIds) {
     const v = st.vehicles[id];
     if (!v) continue;
     if (v.status === 'noPath') res.noPath++;
-    const W = st.map.width;
-    c += congestionAt(ctx, Math.floor(v.y) * W + Math.floor(v.x));
+    if (inJam(v)) jammed++;
   }
-  res.congestion = res.vehicles ? c / res.vehicles : 0;
+  res.congestion = res.vehicles ? jammed / res.vehicles : 0;
   return res;
 }
 

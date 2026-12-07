@@ -99,7 +99,7 @@ export const settingsPanel: PanelDef = {
       ),
       h('div', { class: 'ig-section-title' }, 'Grafika'),
       check('showGrid', 'Siatka kafli [G]'),
-      check('showProductLabels', 'Etykiety produktów nad zakładami [L]'),
+      check('showProductLabels', 'Etykiety produktów nad zakładami [V]'),
       check('showCityTraffic', 'Ruch uliczny w miastach'),
       check('showShopThroughput', 'Pasek obrotów pod sklepami'),
       check('dayNightCycle', 'Cykl dnia i nocy oraz pór roku'),

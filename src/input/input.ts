@@ -82,7 +82,11 @@ export class InputManager implements InputApi {
     this.ctx.bus.emit('tool:changed', { toolId: next, previous: prev });
   }
   registerHotkey(def: HotkeyDef): void {
-    this.hotkeys = this.hotkeys.filter((h) => h.key.toLowerCase() !== def.key.toLowerCase());
+    const key = def.key.toLowerCase();
+    const taken = this.hotkeys.find((h) => h.key.toLowerCase() === key);
+    // a later module silently stealing a key is how shortcuts get lost — say so in dev builds
+    if (taken && import.meta.env.DEV) console.warn(`[input] hotkey "${def.key}" (${taken.description}) replaced by "${def.description}"`);
+    this.hotkeys = this.hotkeys.filter((h) => h.key.toLowerCase() !== key);
     this.hotkeys.push(def);
   }
   hotkeyList(): readonly HotkeyDef[] {

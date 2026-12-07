@@ -9,6 +9,7 @@
  * Keys: R = rotate, Esc / right click = exit.
  */
 import { catchment } from '../../core/catchment';
+import { shopRadius } from '../../core/shop';
 import { TILE_SIZE } from '../../core/constants';
 import type { GameContext } from '../../core/context';
 import { footprintSize, type PlaceCheck } from '../../core/entities';
@@ -355,8 +356,8 @@ function analyse(ctx: GameContext, d: BuildingDef, x: number, y: number, w: numb
       });
     }
   }
-  if (d.category === 'shop' && d.radius) {
-    const reach = catchment(st, cx, cy, d.radius);
+  if (d.category === 'shop') {
+    const reach = catchment(st, cx, cy, shopRadius(d));
     const pop = reach.reduce((s, c) => s + c.people, 0);
     const where = reach.length === 1 ? `${formatPercent(reach[0]!.share)} miasta ${reach[0]!.city.name}` : `${reach.length} miast`;
     lines.push({

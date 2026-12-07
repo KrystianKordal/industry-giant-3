@@ -6,7 +6,6 @@
  * Hover = details, click node = cycle through its buildings on the map,
  * drag node = rearrange (kept while the panel is open).
  */
-import type { GameContext } from '../../core/context';
 import { formatMoney, formatNumber, formatPercent } from '../../core/format';
 import { buildChainGraph, type ChainEdge, type ChainGraph, type ChainNode } from '../analytics';
 import { badge, emptyState } from '../components';

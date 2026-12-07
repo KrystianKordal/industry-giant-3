@@ -7,6 +7,7 @@
 import { catchment } from '../../../core/catchment';
 import { clampPay, MORALE_NEUTRAL, moraleEfficiency, moraleLabel, moraleOf, moraleTarget, PAY_MAX, PAY_MIN, PAY_STEP, payLevelOf, STRIKE_MORALE } from '../../../core/morale';
 import type { GameContext } from '../../../core/context';
+import { SHOP_USE_FULL, shopRadius, shopUseColor } from '../../../core/shop';
 import { addMoney } from '../../../core/money';
 import { formatMoney, formatNumber, formatPercent, formatSignedMoney, formatSignedPercent } from '../../../core/format';
 import type { Building, TransportMode } from '../../../core/types';
@@ -20,8 +21,6 @@ import { focusTarget } from '../../ui';
 import type { PanelInstance } from '../../types';
 import { dyn, kv, stockList } from './common';
 
-/** Shop throughput colour: calm blue while there is room, amber → red when maxed out. */
-const shopUseColor = (u: number): string => (u >= 0.97 ? '#d0503a' : u >= 0.85 ? '#e0a030' : '#4a90d0');
 
 /** Buildings of the player that could receive `b`'s outputs / supply its inputs, nearest first. */
 export function connectionCandidates(ctx: GameContext, b: Building): { building: Building; dir: 'out' | 'in'; products: string[]; dist: number }[] {
@@ -300,7 +299,7 @@ export function renderBuildingInspector(p: PanelInstance, ctx: GameContext, id: 
     const demand = dyn((el) => {
       const b = get();
       if (!b) return;
-      const reach = def?.radius ? catchment(ctx.state, b.x + b.w / 2, b.y + b.h / 2, def.radius) : [];
+      const reach = def ? catchment(ctx.state, b.x + b.w / 2, b.y + b.h / 2, shopRadius(def)) : [];
       const people = reach.reduce((s, c) => s + c.people, 0);
       if (people < 1) {
         el.append(h('div', { class: 'ig-warn ig-small' }, '⚠ W zasięgu sklepu nie mieszka nikt — brak klientów.'));
@@ -318,7 +317,7 @@ export function renderBuildingInspector(p: PanelInstance, ctx: GameContext, id: 
       // throughput: salesPerDay is shared by all products on the shelves (economy sets shop.throughput daily)
       const tp = b.shop?.throughput;
       if (tp) {
-        const full = tp.use >= 0.9;
+        const full = tp.use >= SHOP_USE_FULL;
         el.append(
           h(
             'div',

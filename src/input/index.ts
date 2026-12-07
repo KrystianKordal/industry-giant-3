@@ -27,7 +27,7 @@ export function init(ctx: GameContext): void {
   ctx.input.registerHotkey({ key: '3', description: 'Prędkość ×4', handler: (_e, c) => c.sim.setSpeed(4) });
   ctx.input.registerHotkey({ key: '4', description: 'Prędkość ×10', handler: (_e, c) => c.sim.setSpeed(10) });
   ctx.input.registerHotkey({
-    key: 'l',
+    key: 'v',
     description: 'Etykiety produktów',
     handler: (_e, c) => {
       c.userSettings.showProductLabels = !c.userSettings.showProductLabels;

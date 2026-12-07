@@ -61,7 +61,9 @@ export function stepDir(W: number, a: TileIndex, b: TileIndex): number {
   return 2;
 }
 
-const unit = (d: number): [number, number] => (d % 2 ? [DX[d]! * INV_SQRT2, DY[d]! * INV_SQRT2] : [DX[d]!, DY[d]!]);
+/** Unit vector of each direction (precomputed: the lane checks run for every vehicle every tick). */
+const UX = DX.map((x, d) => (d % 2 ? x * INV_SQRT2 : x));
+const UY = DY.map((y, d) => (d % 2 ? y * INV_SQRT2 : y));
 
 const laneKey = (tile: TileIndex, dir: number, rail: boolean): number => ((tile * 8 + dir) * 2 + (rail ? 1 : 0));
 
@@ -86,6 +88,19 @@ export function loadBays(ctx: GameContext, buildingId: number): number {
   return hub ? LOAD_BAYS_HUB : LOAD_BAYS;
 }
 
+/**
+ * Is the vehicle standing in a queue (behind other vehicles or at a full loading bay)
+ * for at least `minDays`? Vehicle.jam is the jam clock kept by the vehicle system.
+ */
+export function inJam(v: Vehicle, minDays = 0.1): boolean {
+  return v.status === 'moving' && (v.jam ?? 0) > minDays;
+}
+
+/** Is the vehicle squeezing through a gridlock right now (anti-gridlock, see top of file)? */
+export function squeezing(v: Vehicle): boolean {
+  return v.status === 'moving' && (v.jam ?? 0) < 0;
+}
+
 /** Is the vehicle parked at its stop (occupying a loading bay)? */
 export function inBay(v: Vehicle): boolean {
   const atStop = v.status === 'unloading' || v.status === 'loading' || (v.status === 'waiting' && !(v.path.length > 1 && v.pathIndex < v.path.length - 1));
@@ -99,8 +114,7 @@ function lanePos(W: number, v: Vehicle): { tile: TileIndex; dir: number; s: numb
   const a = p[v.pathIndex]!;
   const b = p[v.pathIndex + 1]!;
   const dir = stepDir(W, a, b);
-  const [ux, uy] = unit(dir);
-  return { tile: v.pathProgress < 0.5 ? a : b, dir, s: v.x * ux + v.y * uy };
+  return { tile: v.pathProgress < 0.5 ? a : b, dir, s: v.x * UX[dir]! + v.y * UY[dir]! };
 }
 
 /** Build the per-tick snapshot from current positions (call before moving anybody). */
@@ -163,10 +177,9 @@ export function freeDistance(state: GameState, snap: TrafficSnapshot, v: Vehicle
       const tile = k ? b : a;
       const list = snap.lanes.get(laneKey(tile, dir, rail));
       if (!list) continue;
-      const [ux, uy] = unit(dir);
       const ax = (a % W) + 0.5;
       const ay = (a - (a % W)) / W + 0.5;
-      const sA = ax * ux + ay * uy;
+      const sA = ax * UX[dir]! + ay * UY[dir]!;
       const lanes = lanesAt(state, v.mode, tile);
       // the `lanes` smallest gaps to vehicles ahead (lanes is 1 or 2)
       let g1 = Infinity;

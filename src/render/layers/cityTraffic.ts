@@ -33,6 +33,7 @@ const PER_CAPITA = 1 / 300;
 const GAP = 0.42;
 /** …and to a company vehicle ahead. */
 const GAP_REAL = 0.6;
+/** Residents' cars never drive faster than at ×4 (at ×10 they would jump whole tiles per frame). */
 const MAX_GAME_SPEED = 4;
 /** Longest a car waits at a junction before going anyway (real seconds). */
 const MAX_YIELD_S = 1.5;

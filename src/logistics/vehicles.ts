@@ -38,10 +38,8 @@ import {
   MODE_NAMES,
   NO_PATH_RETRY_DAYS,
   PATH_BUDGET_PER_TICK,
-  RAIL_CAPACITY,
   RAIL_SPEED_MULT,
   REPAIR_COST_FRACTION,
-  ROAD_CAPACITY,
   ROAD_SPEED_MULT,
   TRAFFIC_DECAY,
   TRAFFIC_UNIT,
@@ -56,7 +54,7 @@ const noPathNotified = new WeakMap<GameState, Set<VehicleId>>();
 let tickTraffic: TrafficSnapshot | null = null;
 
 /** Building of the vehicle's current stop (0 = none). */
-function stopBuilding(state: GameState, v: Vehicle): BuildingId {
+export function stopBuilding(state: GameState, v: Vehicle): BuildingId {
   const r = v.routeId ? state.routes[v.routeId] : undefined;
   return r?.stops[v.stopIndex]?.buildingId ?? 0;
 }
@@ -72,14 +70,6 @@ export function vehicleTile(state: GameState, v: Vehicle): TileIndex {
   const x = clamp(Math.floor(v.x), 0, W - 1);
   const y = clamp(Math.floor(v.y), 0, state.map.height - 1);
   return y * W + x;
-}
-
-/** Vehicles allowed on a tile before slowing down. */
-export function tileCapacity(state: GameState, mode: Vehicle['mode'], i: TileIndex): number {
-  if (mode === 'road') return ROAD_CAPACITY[state.network.road[i]!] ?? 2;
-  if (mode === 'rail') return RAIL_CAPACITY;
-  if (mode === 'water') return WATER_CAPACITY;
-  return 1000;
 }
 
 function weatherAt(state: GameState, x: number, y: number): string {
@@ -373,8 +363,7 @@ function move(ctx: GameContext, v: Vehicle, dt: number): void {
   if (next !== undefined && v.mode === 'water') {
     // ships: crowded water only slows them down
     const o = r.occ[next]!;
-    const cap = tileCapacity(state, v.mode, next);
-    if (o >= cap) speed *= Math.max(MIN_CONGESTION_FACTOR, cap / (o + 1));
+    if (o >= WATER_CAPACITY) speed *= Math.max(MIN_CONGESTION_FACTOR, WATER_CAPACITY / (o + 1));
   }
   let remaining = speed * dt;
   if (tickTraffic && (v.mode === 'road' || v.mode === 'rail')) remaining = trafficLimit(ctx, tickTraffic, v, remaining, dt);

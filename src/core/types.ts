@@ -113,7 +113,7 @@ export const Dir = {
 
 export type TransportMode = 'road' | 'rail' | 'water' | 'air';
 export type Season = 'spring' | 'summer' | 'autumn' | 'winter';
-/** 1x, 2x, 4x (pause is separate: TimeState.paused). */
+/** 1x, 2x, 4x, 10x (pause is separate: TimeState.paused). */
 export type GameSpeed = 1 | 2 | 4 | 10;
 export type Difficulty = 'easy' | 'normal' | 'hard';
 export type GameMode = 'sandbox' | 'campaign';
@@ -295,7 +295,7 @@ export interface UserSettings {
   /** Autosave every N game months (0 = off). */
   autosaveMonths: number;
   showGrid: boolean;
-  /** Pills under producing buildings with what they make (hotkey L). */
+  /** Pills under producing buildings with what they make (hotkey V). */
   showProductLabels: boolean;
   /** Residents' cars on city streets (render only). */
   showCityTraffic: boolean;

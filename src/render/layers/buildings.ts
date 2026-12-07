@@ -5,6 +5,7 @@
  */
 import { TILE_SIZE } from '../../core/constants';
 import type { GameContext } from '../../core/context';
+import { shopUseColor } from '../../core/shop';
 import type { Building, BuildingStatus } from '../../core/types';
 import type { BuildingDef } from '../../data/defs';
 import { artKindOf, drawBuildingArt, drawConstruction, type ArtBuilding, type ArtOptions } from '../art/buildings';
@@ -184,7 +185,7 @@ export function createBuildingsLayer(ctx: GameContext, fx: Effects): LayerDef {
         const by = y + h + Math.max(1.5, badgeWorld(2.5));
         g.fillStyle = 'rgba(20,22,28,0.7)';
         g.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
-        g.fillStyle = tp.use >= 0.97 ? '#e0583e' : tp.use >= 0.85 ? '#f0b040' : '#5aa8e8';
+        g.fillStyle = shopUseColor(tp.use);
         g.fillRect(bx, by, bw * Math.max(0, Math.min(1, tp.use)), bh);
       }
 

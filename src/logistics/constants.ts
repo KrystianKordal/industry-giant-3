@@ -33,9 +33,7 @@ export const RAIL_LEVEL_NAMES = ['', 'Tor zwykły', 'Tor zelektryfikowany', 'Kol
 export const ROAD_SPEED_MULT = [1, 0.8, 1, 1.35] as const;
 export const RAIL_SPEED_MULT = [1, 1, 1.25, 1.7] as const;
 
-/** Vehicles per tile before congestion slows traffic down. */
-export const ROAD_CAPACITY = [2, 2, 4, 8] as const;
-export const RAIL_CAPACITY = 1;
+/** Ships per water tile before crowding slows them down (road & rail queue instead, see traffic.ts). */
 export const WATER_CAPACITY = 4;
 /** Minimum speed factor under heavy congestion (ships only; road & rail queue for real). */
 export const MIN_CONGESTION_FACTOR = 0.25;

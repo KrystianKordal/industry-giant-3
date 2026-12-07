@@ -382,11 +382,6 @@ export function createTerrainLayer(ctx: GameContext): LayerDef {
 
     // rivers
     const isWater = (i: number): boolean => map.terrain[i]! <= Terrain.Water;
-    const riverOrWater = (x: number, y: number): boolean => {
-      if (x < 0 || y < 0 || x >= W || y >= H) return false;
-      const i = y * W + x;
-      return (map.flags[i]! & TileFlag.River) !== 0 || isWater(i);
-    };
     let anyRiver = false;
     const river = new Path2D();
     const nodes: number[] = [];

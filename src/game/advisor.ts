@@ -8,8 +8,10 @@ import type { GameContext } from '../core/context';
 import { cityPopulation } from '../core/entities';
 import { moraleLabel, moraleOf } from '../core/morale';
 import { notify } from '../core/notify';
+import { SHOP_USE_FULL } from '../core/shop';
 import type { Building, EntityRef, GameState } from '../core/types';
 import { stockQty } from '../core/util';
+import { inJam } from '../logistics/api';
 
 export interface Tip {
   id: string;
@@ -108,7 +110,7 @@ export function analyse(ctx: GameContext, s: GameState): Tip[] {
     } else if (b.status === 'noCustomers') {
       tips.push({ id: `customers:${b.id}`, priority: 45, title: 'Sklep bez klientów', text: `${bname(ctx, b)} nie ma klientów — w jego promieniu nie mieszka nikt. Stawiaj sklepy wśród domów mieszkańców.`, target: { kind: 'building', id: b.id }, cooldown: 90 });
     }
-    if (def.category === 'shop' && b.status === 'ok' && (b.shop?.throughput?.use ?? 0) >= 0.95)
+    if (def.category === 'shop' && b.status === 'ok' && (b.shop?.throughput?.use ?? 0) >= SHOP_USE_FULL)
       tips.push({ id: `shopfull:${b.id}`, priority: 38, title: 'Sklep na pełnych obrotach', text: `${bname(ctx, b)} sprzedaje tyle, ile zdąży obsłużyć (wszystkie produkty dzielą jedną przepustowość). Postaw obok kolejny sklep albo go powiększ — popyt w mieście jest większy.`, target: { kind: 'building', id: b.id }, cooldown: 150 });
     if (b.workers.employed > 0 && moraleOf(b) < 0.35)
       tips.push({ id: `morale:${b.id}`, priority: 40, level: 'warning', title: 'Niezadowolona załoga', text: `${bname(ctx, b)}: morale ${moraleLabel(moraleOf(b))} — niższa wydajność i ryzyko strajku. Podnieś płace w panelu budynku.`, target: { kind: 'building', id: b.id }, cooldown: 120 });
@@ -145,7 +147,7 @@ export function analyse(ctx: GameContext, s: GameState): Tip[] {
     let stuck = 0;
     for (const vid of r.vehicleIds) {
       const v = s.vehicles[vid];
-      if (v && v.status === 'moving' && (v.jam ?? 0) > 1) stuck++;
+      if (v && inJam(v, 1)) stuck++;
     }
     if (stuck >= 2 && stuck * 3 >= r.vehicleIds.length) {
       const advice = r.mode === 'rail'

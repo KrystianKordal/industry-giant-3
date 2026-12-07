@@ -11,7 +11,7 @@
     "noImplicitReturns": true,
     "useUnknownInCatchVariables": true,
     "exactOptionalPropertyTypes": false,
-    "noUnusedLocals": false,
+    "noUnusedLocals": true,
     "noUnusedParameters": false,
     "isolatedModules": true,
     "verbatimModuleSyntax": true,
