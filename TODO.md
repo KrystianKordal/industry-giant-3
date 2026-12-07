@@ -138,7 +138,10 @@ Zasady:
       cache ruchu miejskiego bez hasha, odcisk symulacji (`npm run fingerprint`), `CLAUDE.md`
 
 ### Dług techniczny (świadomie odłożony)
-- [ ] Długi test (`IG3_LONG=1`, 180 lat, ~800 pojazdów) trwa ~40 min — sprofilować symulację przy setkach pojazdów
+- [ ] Długi test (`IG3_LONG=1`, 180 lat, ~800 pojazdów) trwa ~40 min. Profil (12.2026, 256×256, ~300 pojazdów:
+      4,3 s / rok gry) jest płaski — produkcja 8%, `freeDistance` 8%, ruch pojazdów 7%, `buildingMod` 7%,
+      ekologia 6%, sprzedaż (grupy zasięgu + podział popytu) 7%; brak jednego wąskiego gardła. Przyspieszenie
+      wymagałoby wielu mikro-optymalizacji — każdą sprawdzać `npm run fingerprint`.
 - [ ] Duże fabryki warstw renderowania (`render/layers/terrain.ts`, `cityTraffic.ts`, `vehicles.ts`) i `ai/competitor.ts`
       — dzielić przy najbliższej większej zmianie w danym pliku, nie zawczasu
 - [x] Smoke test UI: `npm run smoke` (Playwright; panele, inspektory, narzędzia, nakładki, zoom, konsola)
