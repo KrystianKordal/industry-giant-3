@@ -10,11 +10,10 @@ import type {
   FinanceCategory,
   GameState,
   SocialClass,
-  Stock,
   TransportMode,
   VehicleStatus,
 } from '../core/types';
-import type { BuildingCategory, BuildingDef, ProductDef, RecipeDef } from '../data/defs';
+import type { BuildingCategory } from '../data/defs';
 
 export const BUILDING_STATUS: Record<BuildingStatus, { label: string; tone: 'pos' | 'warn' | 'neg' | 'dim'; icon: string }> = {
   ok: { label: 'Pracuje', tone: 'pos', icon: '●' },
@@ -119,43 +118,18 @@ export const NOTIF_CATEGORY_LABEL: Record<string, string> = {
   system: 'System',
 };
 
-// ---------------------------------------------------------------- products / buildings
-export function productDef(ctx: GameContext, id: string): ProductDef | undefined {
-  return ctx.data.products[id];
-}
 export const productIcon = (ctx: GameContext, id: string): string => ctx.data.products[id]?.icon ?? '📦';
 export const productName = (ctx: GameContext, id: string): string => ctx.data.products[id]?.name ?? id;
 export const productLabel = (ctx: GameContext, id: string): string => `${productIcon(ctx, id)} ${productName(ctx, id)}`;
 
-export const buildingDef = (ctx: GameContext, typeId: string): BuildingDef | undefined => ctx.data.buildings[typeId];
 export function buildingName(ctx: GameContext, b: { typeId: string; name: string | null; id?: number }): string {
   return b.name ?? ctx.data.buildings[b.typeId]?.name ?? b.typeId;
 }
-export const buildingIcon = (ctx: GameContext, typeId: string): string => ctx.data.buildings[typeId]?.icon ?? '🏢';
 
 /** "4 🥡 Mąka + 1 ⚫" */
 export function ioText(ctx: GameContext, list: readonly { product: string; qty: number }[]): string {
   if (!list.length) return '—';
   return list.map((io) => `${formatNumber(io.qty, 1)} ${productIcon(ctx, io.product)} ${productName(ctx, io.product)}`).join(' + ');
-}
-
-/** "10 🌾 → 8 🥡" compact recipe text. */
-export function recipeShort(ctx: GameContext, r: RecipeDef): string {
-  const i = r.inputs.map((io) => `${formatNumber(io.qty, 1)}${productIcon(ctx, io.product)}`).join(' ');
-  const o = r.outputs.map((io) => `${formatNumber(io.qty, 1)}${productIcon(ctx, io.product)}`).join(' ');
-  return i ? `${i} → ${o}` : `→ ${o}`;
-}
-
-/** Output units per 30-day month at efficiency 1. */
-export function recipeMonthly(r: RecipeDef): { product: string; qty: number }[] {
-  const cycles = r.days > 0 ? 30 / r.days : 0;
-  return r.outputs.map((o) => ({ product: o.product, qty: o.qty * cycles }));
-}
-
-export function stockSummary(ctx: GameContext, s: Stock): string {
-  const e = Object.entries(s).filter(([, v]) => v.qty >= 0.05);
-  if (!e.length) return '—';
-  return e.map(([k, v]) => `${productIcon(ctx, k)} ${formatNumber(v.qty, 1)}`).join('  ');
 }
 
 export function qualityLabel(q: number): string {

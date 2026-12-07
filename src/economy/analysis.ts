@@ -172,11 +172,6 @@ export function producersOf(ctx: GameContext, productId: ProductId, opts: Analys
   return out;
 }
 
-/** Preferred (standard, unlocked) producer of a product. */
-export function producerOf(ctx: GameContext, productId: ProductId, opts: AnalysisOptions = {}): { def: BuildingDef; recipe: RecipeDef } | null {
-  return producersOf(ctx, productId, opts)[0] ?? null;
-}
-
 /** Cheapest unlocked shop selling a product (null = none). */
 export function shopFor(ctx: GameContext, productId: ProductId, opts: AnalysisOptions = {}): BuildingDef | null {
   const shops = ctx.data
@@ -339,34 +334,6 @@ const GROUPS: { label: string; categories: FinanceCategory[] }[] = [
   { label: 'Inne koszty', categories: ['disaster', 'otherExpense'] },
   { label: 'Finansowanie (kredyty, przejęcia)', categories: [...NON_OPERATING_CATEGORIES] },
 ];
-
-export const FINANCE_CATEGORY_NAMES: Record<FinanceCategory, string> = {
-  sales: 'Sprzedaż w sklepach',
-  trade: 'Sprzedaż firmom',
-  export: 'Eksport',
-  subsidy: 'Dotacje',
-  assetSale: 'Sprzedaż majątku',
-  loanIn: 'Wpływy z kredytów',
-  otherIncome: 'Inne przychody',
-  construction: 'Budowa',
-  demolition: 'Rozbiórka',
-  vehiclePurchase: 'Zakup pojazdów',
-  buildingUpkeep: 'Utrzymanie budynków',
-  vehicleUpkeep: 'Utrzymanie pojazdów',
-  infraUpkeep: 'Utrzymanie dróg i torów',
-  wages: 'Płace',
-  purchases: 'Zakupy towarów',
-  energy: 'Energia',
-  research: 'Badania i rozwój',
-  interest: 'Odsetki',
-  loanRepayment: 'Spłata kredytów',
-  acquisition: 'Przejęcia firm',
-  taxes: 'Podatek dochodowy',
-  emissionTax: 'Opłata emisyjna',
-  fines: 'Kary',
-  disaster: 'Katastrofy',
-  otherExpense: 'Inne koszty',
-};
 
 export function pnlGroups(m: FinanceMonth): PnlGroup[] {
   return GROUPS.map((g) => ({ ...g, amount: Math.round(g.categories.reduce((s, c) => s + (m.ledger[c] ?? 0), 0)) }));

@@ -2,8 +2,7 @@
  * Map analysis helpers (pure, runtime-only results — never stored in state):
  * landmasses, BFS distance fields, water classification.
  */
-import type { DataRegistry } from '../data/registry';
-import { Terrain, TileFlag, type MapState } from '../core/types';
+import { Terrain, type MapState } from '../core/types';
 
 export const isWaterTerrain = (t: number): boolean => t === Terrain.DeepWater || t === Terrain.Water;
 
@@ -126,10 +125,3 @@ export function computeOcean(map: MapState): Uint8Array {
   }
   return ocean;
 }
-
-/** Distance to the nearest river tile. */
-export const riverDistance = (map: MapState, cap = 32): Uint8Array =>
-  bfsDistance(map.width, map.height, (i) => (map.flags[i]! & TileFlag.River) !== 0, () => true, cap);
-
-/** Can ordinary things (houses, buildings) stand on this terrain? */
-export const terrainBuildable = (data: DataRegistry, t: number): boolean => !!data.terrain[t]?.buildable;

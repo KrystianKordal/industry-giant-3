@@ -273,6 +273,3 @@ export class Renderer implements RendererApi {
     }
   }
 }
-
-/** Helper: world px of a tile's top-left. */
-export const tileToWorld = (t: number): number => t * TILE_SIZE;

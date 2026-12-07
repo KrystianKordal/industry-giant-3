@@ -4,7 +4,7 @@
  */
 import type { GameContext } from '../core/context';
 import { cityPopulation } from '../core/entities';
-import type { Building, City, CityId, GameState, Objective, ObjectiveKind, TransportMode } from '../core/types';
+import type { Building, City, GameState, Objective, ObjectiveKind, TransportMode } from '../core/types';
 import { gameExt, type ObjectiveMeta } from './tracking';
 
 export type CitySelector = 'largest' | 'second' | 'third' | 'smallest' | 'port';
@@ -32,16 +32,6 @@ export interface ObjectiveSpec {
 export function resolveProduct(ctx: GameContext, candidates: string[] | undefined): string | null {
   for (const id of candidates ?? []) if (ctx.data.products[id]) return id;
   return null;
-}
-
-/** Products whose id or name contains a keyword (fallback search). */
-export function findProducts(ctx: GameContext, keywords: string[]): string[] {
-  const out: string[] = [];
-  for (const p of ctx.data.productList()) {
-    const hay = `${p.id} ${p.name}`.toLowerCase();
-    if (keywords.some((k) => hay.includes(k))) out.push(p.id);
-  }
-  return out;
 }
 
 export function selectCity(state: GameState, sel: CitySelector | undefined): City | null {
@@ -245,9 +235,4 @@ export function formatProgress(o: Objective): string {
 export function objectiveRatio(o: Objective): number {
   if (o.target <= 0) return o.done ? 1 : 0;
   return Math.max(0, Math.min(1, o.progress / o.target));
-}
-
-/** Resolve city id to name (helper for UI). */
-export function cityName(state: GameState, id: CityId): string {
-  return state.cities[id]?.name ?? '';
 }

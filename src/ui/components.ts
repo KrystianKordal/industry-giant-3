@@ -384,11 +384,6 @@ export function promptDialog(layer: HTMLElement, title: string, label: string, i
   });
 }
 
-/** Small "icon + text" inline element. */
-export function iconText(icon: string, text: Child, cls = ''): HTMLElement {
-  return h('span', { class: `ig-icontext ${cls}` }, h('span', { class: 'ig-icontext-icon' }, icon), h('span', null, text));
-}
-
 /** Link-styled button. */
 export function linkButton(text: string, onClick: () => void, title?: string): HTMLElement {
   const el = h('button', { class: 'ig-link', type: 'button', onclick: (e: MouseEvent) => (e.stopPropagation(), onClick()) }, text);

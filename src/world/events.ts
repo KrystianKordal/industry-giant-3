@@ -21,7 +21,6 @@
  */
 import type { GameContext } from '../core/context';
 import { MAX_EVENT_HISTORY } from '../core/constants';
-import { cityPopulation } from '../core/entities';
 import { MORALE_NEUTRAL, STRIKE_MORALE, moraleOf } from '../core/morale';
 import { notify } from '../core/notify';
 import { rng, type Rng } from '../core/rng';
@@ -774,6 +773,3 @@ export function eventsDailySystem(state: GameState, ctx: GameContext): void {
   state.events.nextRollDay = today + Math.max(5, Math.round(r.int(40, 80) / freq));
   rollWorldEvent(state, ctx);
 }
-
-/** City population sum helper re-exported for UI convenience. */
-export const totalPopulation = (state: GameState): number => Object.values(state.cities).reduce((s, c) => s + cityPopulation(c), 0);

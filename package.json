@@ -10,7 +10,9 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "fingerprint:record": "IG3_FP=1 vitest run fingerprint -u",
+    "fingerprint": "IG3_FP=1 vitest run fingerprint"
   },
   "devDependencies": {
     "typescript": "^7.0.2",

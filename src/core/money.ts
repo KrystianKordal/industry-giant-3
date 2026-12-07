@@ -37,6 +37,3 @@ export function trySpend(ctx: GameContext, companyId: CompanyId, cost: number, c
   addMoney(ctx, companyId, -cost, category);
   return true;
 }
-
-export const canAfford = (ctx: GameContext, companyId: CompanyId, cost: number): boolean =>
-  (ctx.state.companies[companyId]?.cash ?? -Infinity) >= cost;

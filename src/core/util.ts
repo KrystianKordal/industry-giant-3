@@ -41,8 +41,6 @@ export const DIR4: readonly [number, number][] = [
   [0, 1],
   [-1, 0],
 ];
-/** 8-neighbour offsets N, E, S, W, NE, SE, SW, NW (matches Dir bit order). */
-export const DIR8: readonly [number, number][] = [...DIR4, [1, -1], [1, 1], [-1, 1], [-1, -1]];
 
 // ---------------------------------------------------------------- ids
 /** Allocate a new id of a given kind (ids start at 1). */
@@ -122,7 +120,3 @@ export function getModifier(company: Company | undefined, key: string, def = 1):
   }
   return all in m ? m[all]! : def;
 }
-
-// ---------------------------------------------------------------- misc
-/** Shallow-safe deep clone of plain JSON data (no typed arrays!). */
-export const cloneJson = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;

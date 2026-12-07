@@ -125,7 +125,6 @@ export const PUBLIC_COLOR = '#9aa3ad';
 
 /** Water surface colour used by vector parts (rivers, ports). */
 export const RIVER_COLOR = '#5a9cc4';
-export const RIVER_BANK = '#6f8f5e';
 
 /** Terrain ids that count as water. */
 export const isWaterTerrain = (t: number): boolean => t === Terrain.DeepWater || t === Terrain.Water;

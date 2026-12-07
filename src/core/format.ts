@@ -3,10 +3,6 @@
  */
 import type { Season, TimeState } from './types';
 
-export const MONTH_NAMES = [
-  'styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec',
-  'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień',
-] as const;
 /** Genitive month names ("5 marca 1850"). */
 export const MONTH_NAMES_GEN = [
   'stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca',

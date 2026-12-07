@@ -73,7 +73,6 @@ export const Terrain = {
   Urban: 11, // city ground (streets/houses) — see map.house
 } as const;
 export type TerrainId = (typeof Terrain)[keyof typeof Terrain];
-export const TERRAIN_COUNT = 12;
 
 /** Bit flags stored per tile in `map.flags` (Uint8). Road/rail live in NetworkState. */
 export const TileFlag = {
@@ -86,7 +85,6 @@ export const TileFlag = {
   Damaged: 1 << 6, // disaster damage (infrastructure unusable until repaired)
   Reserved: 1 << 7, // free for future use
 } as const;
-export type TileFlagBit = (typeof TileFlag)[keyof typeof TileFlag];
 
 /** Road kind per tile in `network.road`. 0 = none. */
 export const RoadKind = { None: 0, Dirt: 1, Paved: 2, Highway: 3 } as const;

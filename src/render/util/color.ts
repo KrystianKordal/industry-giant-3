@@ -116,9 +116,3 @@ export function buildRamp(stops: { t: number; color: string; a?: number }[]): Ui
   }
   return lut;
 }
-
-/** CSS colour of a ramp at t (0..1). */
-export function rampColor(lut: Uint8ClampedArray, t: number, a = 1): string {
-  const i = Math.max(0, Math.min(255, Math.round(t * 255))) * 4;
-  return rgbaStr(lut[i]!, lut[i + 1]!, lut[i + 2]!, a);
-}

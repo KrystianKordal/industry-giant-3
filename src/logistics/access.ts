@@ -33,12 +33,6 @@ export function stationModeOf(def: BuildingDef | undefined): TransportMode | nul
   return null;
 }
 
-/** Modes a building type supports (always includes road). */
-export function buildingModes(def: BuildingDef | undefined): TransportMode[] {
-  const m = stationModeOf(def);
-  return m && m !== 'road' ? ['road', m] : ['road'];
-}
-
 export function supportsMode(def: BuildingDef | undefined, mode: TransportMode): boolean {
   return mode === 'road' ? !!def : stationModeOf(def) === mode;
 }

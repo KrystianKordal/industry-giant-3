@@ -56,7 +56,6 @@ export const REPAIR_COST_FACTOR = 0.35;
 
 /** Loans. */
 export const LOAN_MIN = 5000;
-export const LOAN_TERMS = [12, 24, 36, 60, 120] as const;
 /** Credit limit floor & fraction of valuation. */
 export const CREDIT_FLOOR = 30000;
 export const CREDIT_VALUATION_SHARE = 0.5;

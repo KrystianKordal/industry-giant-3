@@ -6,8 +6,7 @@
  * with rules/costs/events live in services (ctx.services.economy.build …).
  */
 import type { DataRegistry } from '../data/registry';
-import { DAYS_PER_MONTH } from './constants';
-import { forEachTileInRect, inBounds, newId, tileIndex } from './util';
+import { forEachTileInRect, newId } from './util';
 import {
   TileFlag,
   type AIState,
@@ -80,8 +79,6 @@ export function createCompany(state: GameState, spec: CompanySpec): Company {
   state.companies[id] = c;
   return c;
 }
-
-export const playerCompany = (state: GameState): Company => state.companies[state.playerCompanyId]!;
 
 // ---------------------------------------------------------------- buildings
 export function emptyBuildingStats(): BuildingStats {
@@ -167,15 +164,6 @@ export function removeBuilding(state: GameState, id: number): Building | undefin
   delete state.buildings[id];
   return b;
 }
-
-export function buildingAt(state: GameState, x: number, y: number): Building | undefined {
-  if (!inBounds(state.map, x, y)) return undefined;
-  const id = state.map.building[tileIndex(state.map, x, y)]!;
-  return id ? state.buildings[id] : undefined;
-}
-
-export const buildingsOf = (state: GameState, companyId: CompanyId): Building[] =>
-  Object.values(state.buildings).filter((b) => b.owner === companyId);
 
 export interface PlaceCheck {
   ok: boolean;
@@ -326,6 +314,3 @@ export function createCityRecord(state: GameState, name: string, x: number, y: n
 }
 
 export const cityPopulation = (c: City): number => c.population.poor + c.population.middle + c.population.rich;
-
-/** Days elapsed → months (float), handy for ages. */
-export const daysToMonths = (d: number): number => d / DAYS_PER_MONTH;

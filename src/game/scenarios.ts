@@ -7,7 +7,7 @@ import type { GameContext } from '../core/context';
 import { cityPopulation } from '../core/entities';
 import type { ScenarioInfo } from '../core/services';
 import type { GameState, NewGameOptions } from '../core/types';
-import { clamp, newId } from '../core/util';
+import { newId } from '../core/util';
 import type { ObjectiveSpec } from './objectives';
 import { gameExt } from './tracking';
 
@@ -204,5 +204,3 @@ export function recordStart(state: GameState): void {
   ext.startPopulation = pop;
   ext.startDay = state.time.totalDays;
 }
-
-export const clampDifficulty = (d: number): number => clamp(Math.round(d), 1, 5);

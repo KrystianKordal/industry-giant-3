@@ -127,18 +127,6 @@ export function eventMod(state: GameState, b: Building, effect: string, targets:
   return eventModKeys(state, b, targets.map((t) => modKey(effect, t)));
 }
 
-/** Sum of additive global/company event effects `key` (e.g. "carbonTax"). */
-export function eventAdditiveFor(state: GameState, key: string, companyId = 0): number {
-  let s = 0;
-  for (const ev of state.events?.active ?? []) {
-    const x = ev.effects[key];
-    if (x === undefined || !Number.isFinite(x)) continue;
-    if (ev.companyId && ev.companyId !== companyId) continue;
-    s += x;
-  }
-  return s;
-}
-
 /** Full building multiplier for an effect: company × upgrades × events. */
 export function buildingMod(state: GameState, b: Building, def: BuildingDef, effect: string): number {
   const keys = keysFor(def, effect);
