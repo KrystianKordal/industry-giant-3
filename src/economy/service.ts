@@ -13,6 +13,7 @@ import type { BuildingDef } from '../data/defs';
 import { DEMOLISH_REFUND, DEMOLISH_REFUND_CONSTRUCTION, REPAIR_COST_FACTOR } from './constants';
 import { computeValuation, repayLoan, takeLoan } from './finance';
 import { setStatus } from './production';
+import { buildingCapacity } from './stock';
 import { cancelResearch, queueResearch, startResearch } from './research';
 import { companyEraIndex, isUnlockedFor } from './unlocks';
 
@@ -277,6 +278,11 @@ export function createEconomyService(ctx: GameContext): EconomyService {
     upgradeBuilding: (id, upgradeId) => upgradeBuilding(ctx, id, upgradeId),
     setShopPrice: (id, f) => setShopPrice(ctx, id, f),
     setPayLevel: (id, level) => setPayLevel(ctx, id, level),
+    capacity: (id) => {
+      const b = ctx.state.buildings[id];
+      const def = b ? ctx.data.buildings[b.typeId] : undefined;
+      return b && def ? buildingCapacity(ctx, b, def) : 0;
+    },
     setResearchBudget: (companyId, amount) => setResearchBudget(ctx, companyId, amount),
     queueResearch: (companyId, techId) => queueResearch(ctx, companyId, techId),
     cancelResearch: (companyId) => {

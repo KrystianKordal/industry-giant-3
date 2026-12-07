@@ -123,19 +123,28 @@ function subsidyRate(state: GameState, acc: Acc, p: ProductId): number {
   return r;
 }
 
-function recordSale(ctx: GameContext, acc: Acc, b: Building, city: City | null, d: CityDemand | undefined, p: ProductId, qty: number, revenue: number, quality: number): void {
-  const state = ctx.state;
-  acc.revenue.set(b.owner, (acc.revenue.get(b.owner) ?? 0) + revenue);
+/**
+ * Book a sale on the selling building (shop, export centre, digital producer):
+ * month stats, cost of the goods at wholesale market price, subsidy. The cash
+ * itself is booked by the caller (shops/digital: once a day as 'sales', export: 'export').
+ */
+function bookSale(state: GameState, acc: Acc, b: Building, p: ProductId, qty: number, revenue: number): void {
   const sub = subsidyRate(state, acc, p);
   if (sub > 0) acc.subsidy.set(b.owner, (acc.subsidy.get(b.owner) ?? 0) + revenue * sub);
   b.stats.soldMonth[p] = (b.stats.soldMonth[p] ?? 0) + qty;
   b.stats.revenueMonth += revenue;
   b.stats.totalRevenue += revenue;
   const mp = state.market.products[p];
-  if (mp) {
-    mp.current.sold += qty;
-    b.stats.costMonth += qty * mp.price * WHOLESALE;
-  }
+  if (mp) b.stats.costMonth += qty * mp.price * WHOLESALE;
+}
+
+/** A sale to residents (shops, digital): building stats, market, city demand, company quality, 'sale' event. */
+function recordSale(ctx: GameContext, acc: Acc, b: Building, city: City | null, d: CityDemand | undefined, p: ProductId, qty: number, revenue: number, quality: number): void {
+  const state = ctx.state;
+  acc.revenue.set(b.owner, (acc.revenue.get(b.owner) ?? 0) + revenue);
+  bookSale(state, acc, b, p, qty, revenue);
+  const mp = state.market.products[p];
+  if (mp) mp.current.sold += qty;
   if (d) {
     d.suppliedMonth += qty;
     d.shareByCompany[b.owner] = (d.shareByCompany[b.owner] ?? 0) + qty;
@@ -403,12 +412,7 @@ function runExports(ctx: GameContext, acc: Acc): void {
       ext.exportMonth[p] = (ext.exportMonth[p] ?? 0) + taken.qty;
       if (b.owner) {
         addMoney(ctx, b.owner, revenue, 'export');
-        const sub = subsidyRate(state, acc, p);
-        if (sub > 0) acc.subsidy.set(b.owner, (acc.subsidy.get(b.owner) ?? 0) + revenue * sub);
-        b.stats.soldMonth[p] = (b.stats.soldMonth[p] ?? 0) + taken.qty;
-        b.stats.revenueMonth += revenue;
-        b.stats.totalRevenue += revenue;
-        if (mp) b.stats.costMonth += taken.qty * mp.price * WHOLESALE;
+        bookSale(state, acc, b, p, taken.qty, revenue);
       }
       if (mp) mp.current.sold += taken.qty;
     }

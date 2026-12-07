@@ -705,7 +705,9 @@ export interface ShopConfig {
   /**
    * Throughput (set daily by sales): `cap` units it can sell today (all products
    * together; salesPerDay × staff efficiency × upgrades), `sold` today, `use` =
-   * smoothed share of the capacity used (~1 week average, 0..1).
+   * smoothed share of the capacity used (~1 week average, 0..1). "Is the shop at
+   * its limit right now" — vs. stats.utilizationHistory, which measures sales
+   * against full-staff capacity ("would expanding it pay off").
    */
   throughput?: { cap: number; sold: number; use: number };
 }
@@ -730,7 +732,10 @@ export interface BuildingStats {
   costMonth: number;
   /** Monthly history (oldest first, max HISTORY_MONTHS). */
   profitHistory: number[];
-  /** Average utilization (0..1) per month. */
+  /**
+   * Average utilization (0..1) per month: share of days running (producers) or
+   * sales vs. full-staff capacity (shops, export). AI picks buildings to expand by it.
+   */
   utilizationHistory: number[];
   /** Lifetime totals. */
   totalProduced: number;

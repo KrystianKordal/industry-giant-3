@@ -66,6 +66,8 @@ export interface EconomyService {
   setShopPrice?(buildingId: BuildingId, priceFactor: number): boolean;
   /** OPTIONAL (economy): pay policy of a building with workers — wage multiplier vs the market wage (0.8..1.5, see core/morale). */
   setPayLevel?(buildingId: BuildingId, level: number): boolean;
+  /** OPTIONAL (economy): per-product buffer capacity the simulation uses (def × upgrades × research `capacity.*`). */
+  capacity?(buildingId: BuildingId): number;
   /** OPTIONAL (economy): monthly R&D budget in zł (converted to research points, spent only while researching). */
   setResearchBudget?(companyId: CompanyId, amount: number): boolean;
   /** OPTIONAL (economy): queue a tech (missing prerequisites are queued first); starts at once if idle. */
