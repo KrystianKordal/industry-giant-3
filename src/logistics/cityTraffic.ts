@@ -7,14 +7,17 @@
  *
  * Level of a road tile = closeness to a city centre (1 at the centre, 0 past
  * its radius) × city size. It depends only on the road network and the cities'
- * position / radius / population, so a cache keyed by those is always equal to
- * a fresh computation (save → load stays deterministic).
+ * position / radius / population; the cache compares exactly those inputs, so it
+ * is always equal to a fresh computation (save → load stays deterministic).
  */
 import type { City, GameState, TileIndex } from '../core/types';
 import { CITY_TRAFFIC_POP_REF, CITY_TRAFFIC_SLOW } from './constants';
 
 interface Cache {
-  key: number;
+  /** Inputs the levels were computed from (see readInputs). */
+  inputs: number[];
+  /** Bumped whenever the inputs change: a cache key for anything derived from the levels. */
+  generation: number;
   level: Float32Array;
 }
 const caches = new WeakMap<GameState, Cache>();
@@ -27,28 +30,56 @@ const caches = new WeakMap<GameState, Cache>();
 const popQ = (c: City): number => Math.round((c.population.poor + c.population.middle + c.population.rich) / 250);
 const radiusQ = (c: City): number => Math.round(c.radius * 8);
 
-/** Changes whenever street traffic levels may change (network edit, city growth). O(cities). */
-export function cityTrafficKey(state: GameState): number {
-  let sig = 7;
+/**
+ * Compare the current inputs (network version + every city's id, position,
+ * quantised population and radius) with `prev` and write them into it.
+ * Exact comparison, no hashing: equal inputs ⇔ equal levels. O(cities), no allocation
+ * once the city count is stable.
+ */
+function readInputs(state: GameState, prev: number[]): boolean {
+  let n = 0;
+  let same = prev[n] === state.network.version;
+  prev[n++] = state.network.version;
   for (const k in state.cities) {
     const c = state.cities[k]!;
-    sig = (sig * 31 + popQ(c) + radiusQ(c) * 131 + c.x * 17 + c.y * 7) % 1_000_000_007;
+    const id = c.id;
+    const pop = popQ(c);
+    const rad = radiusQ(c);
+    if (prev[n] !== id || prev[n + 1] !== c.x || prev[n + 2] !== c.y || prev[n + 3] !== pop || prev[n + 4] !== rad) {
+      same = false;
+      prev[n] = id;
+      prev[n + 1] = c.x;
+      prev[n + 2] = c.y;
+      prev[n + 3] = pop;
+      prev[n + 4] = rad;
+    }
+    n += 5;
   }
-  return sig * 65537 + (state.network.version % 65537);
+  if (prev.length !== n) {
+    prev.length = n;
+    same = false;
+  }
+  return same;
 }
 
-/** Validate the level cache (call once before many lookups; cheap when nothing changed). */
-export function syncCityTraffic(state: GameState): void {
-  const key = cityTrafficKey(state);
+/**
+ * Validate the level cache (call once before many lookups; cheap when nothing
+ * changed). Returns its generation, which changes exactly when the levels may
+ * have changed (network edit, city growth) — the path cache keys on it.
+ */
+export function syncCityTraffic(state: GameState): number {
   let c = caches.get(state);
   if (!c || c.level.length !== state.network.road.length) {
-    c = { key: NaN, level: new Float32Array(state.network.road.length) };
+    c = { inputs: [], generation: (c?.generation ?? 0) + 1, level: new Float32Array(state.network.road.length).fill(-1) };
     caches.set(state, c);
+    readInputs(state, c.inputs);
+    return c.generation;
   }
-  if (c.key !== key) {
-    c.key = key;
+  if (!readInputs(state, c.inputs)) {
+    c.generation++;
     c.level.fill(-1);
   }
+  return c.generation;
 }
 
 function compute(state: GameState, i: TileIndex): number {

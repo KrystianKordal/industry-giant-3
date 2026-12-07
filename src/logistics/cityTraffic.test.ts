@@ -29,6 +29,33 @@ describe('city traffic', () => {
     expect(cityTrafficSpeed(state, w.idx(20, 10))).toBeGreaterThan(0.9);
   });
 
+  it('cache generation changes exactly when the inputs do (exact comparison, no hash)', () => {
+    const w = createTestWorld(48);
+    const { ctx, player, state } = w;
+    ctx.services.logistics.buildNetwork(player, 'road', w.line(2, 10, 40, 10), 1);
+    state.cities[90] = fakeCity(90, 20, 10, 6, 40000);
+    const g0 = syncCityTraffic(state);
+    const lvl = cityTrafficLevel(state, w.idx(20, 10));
+    expect(syncCityTraffic(state)).toBe(g0); // nothing changed
+    state.cities[90]!.population.poor += 50; // below the 250-people quantum
+    expect(syncCityTraffic(state)).toBe(g0);
+    state.cities[90]!.population.poor += 5000;
+    const g1 = syncCityTraffic(state);
+    expect(g1).not.toBe(g0);
+    state.network.version++;
+    expect(syncCityTraffic(state)).not.toBe(g1);
+    // swapping two cities' sizes keeps any sum-like hash equal — the cache must still notice
+    state.cities[91] = fakeCity(91, 30, 10, 4, 1000);
+    state.cities[90] = fakeCity(90, 20, 10, 6, 40000);
+    const g2 = syncCityTraffic(state);
+    const before = cityTrafficLevel(state, w.idx(20, 10));
+    state.cities[90] = fakeCity(90, 20, 10, 6, 1000);
+    state.cities[91] = fakeCity(91, 30, 10, 4, 40000);
+    expect(syncCityTraffic(state)).not.toBe(g2);
+    expect(cityTrafficLevel(state, w.idx(20, 10))).toBeLessThan(before);
+    expect(lvl).toBeGreaterThan(0);
+  });
+
   it('pathfinding drives around a busy city centre when a bypass is as long', () => {
     const w = createTestWorld(48);
     const { ctx, player, state } = w;

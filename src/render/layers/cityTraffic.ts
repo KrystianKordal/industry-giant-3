@@ -98,8 +98,9 @@ export function createCityTrafficLayers(ctx: GameContext): LayerDef[] {
 
   const enabled = (rc: RenderContext): boolean => rc.ctx.userSettings.showCityTraffic !== false && rc.detail !== 'far';
 
-  const streetsOf = (state: GameState, c: City): number[] => {
-    const key = state.network.version * 131 + Math.round(c.radius * 4) + Math.round(popOf(c) / 500) * 7919;
+  /** Busy street tiles of a city; rebuilt when the traffic levels change (`generation` of syncCityTraffic). */
+  const streetsOf = (state: GameState, c: City, generation: number): number[] => {
+    const key = generation;
     const hit = streets.get(c.id);
     if (hit && hit.key === key) return hit.tiles;
     const W = state.map.width;
@@ -232,7 +233,7 @@ export function createCityTrafficLayers(ctx: GameContext): LayerDef[] {
       streets.clear();
       lastState = state;
     }
-    syncCityTraffic(state); // then the fast lookups below are valid for this frame
+    const generation = syncCityTraffic(state); // then the fast lookups below are valid for this frame
     const time = state.time;
     const gameDays = time.paused ? 0 : (Math.min(rc.dtMs, 100) / MS_PER_DAY) * Math.min(time.speed, MAX_GAME_SPEED);
     const fadeStep = Math.min(1, rc.dtMs / 400);
@@ -257,7 +258,7 @@ export function createCityTrafficLayers(ctx: GameContext): LayerDef[] {
       const R = c.radius + 2;
       if (c.x + R < view.x0 || c.y + R < view.y0 || c.x - R > view.x1 || c.y - R > view.y1) continue;
       visible.add(c.id);
-      const tiles = streetsOf(state, c);
+      const tiles = streetsOf(state, c, generation);
       if (!tiles.length) continue;
       const want = Math.round(Math.min(MAX_PER_CITY, popOf(c) * PER_CAPITA, tiles.length * 0.7) * activity);
       let have = count.get(c.id) ?? 0;

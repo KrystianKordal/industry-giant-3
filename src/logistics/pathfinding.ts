@@ -11,7 +11,7 @@ import type { GameContext } from '../core/context';
 import { TileFlag, type Building, type GameState, type TileIndex, type TransportMode } from '../core/types';
 import type { DataRegistry } from '../data/registry';
 import { accessTiles, isWaterTile } from './access';
-import { cityTrafficKey, cityTrafficSpeed, syncCityTraffic } from './cityTraffic';
+import { cityTrafficSpeed, syncCityTraffic } from './cityTraffic';
 import { MAX_SEARCH_NODES, RAIL_SPEED_MULT, ROAD_SPEED_MULT } from './constants';
 import { DIR_BITS } from './network';
 import { rt } from './runtime';
@@ -143,8 +143,8 @@ export function searchNetwork(ctx: GameContext, mode: TransportMode, sources: re
 
 function cacheCheck(ctx: GameContext): Map<string, TileIndex[] | null> {
   const r = rt(ctx);
-  // road costs include city traffic (cityTraffic.ts), which changes monthly
-  const key = cityTrafficKey(ctx.state);
+  // road costs include city traffic (cityTraffic.ts), whose generation also follows network edits
+  const key = syncCityTraffic(ctx.state);
   if (r.cacheVersion !== key || r.pathCache.size > 20000) {
     r.pathCache.clear();
     r.cacheVersion = key;
