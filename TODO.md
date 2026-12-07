@@ -141,8 +141,8 @@ Zasady:
 - [ ] Długi test (`IG3_LONG=1`, 180 lat, ~800 pojazdów) trwa ~40 min — sprofilować symulację przy setkach pojazdów
 - [ ] Duże fabryki warstw renderowania (`render/layers/terrain.ts`, `cityTraffic.ts`, `vehicles.ts`) i `ai/competitor.ts`
       — dzielić przy najbliższej większej zmianie w danym pliku, nie zawczasu
-- [ ] UI nie ma testów automatycznych (sprawdzane ręcznie w przeglądarce) — rozważyć smoke test Playwright
-      (start gry, otwarcie każdego panelu, brak błędów w konsoli)
+- [x] Smoke test UI: `npm run smoke` (Playwright; panele, inspektory, narzędzia, nakładki, zoom, konsola)
+- [ ] Smoke test w CI (wymaga Playwright z Chromium w GitHub Actions)
 
 ### Świadomie poza zakresem (możliwe rozszerzenia)
 - [ ] Grafika 3D / izometryczna, multiplayer, Steam Workshop

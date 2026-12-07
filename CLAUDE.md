@@ -16,6 +16,7 @@ npm run dev                # http://localhost:5173/?autostart&seed=123&size=64, 
 npm run fingerprint:record # odcisk symulacji PRZED refactorem…
 npm run fingerprint        # …i PO nim: musi przejść bez zmian
 IG3_LONG=1 npx vitest run longrun   # długie testy (180 lat, ~40 min)
+npm run smoke              # UI w Chromium: wszystkie panele, inspektory, narzędzia, nakładki, zoom; błąd = dowolny błąd/ostrzeżenie w konsoli (~1 min, wymaga Playwright)
 ```
 
 ## Architektura w skrócie
@@ -44,5 +45,5 @@ IG3_LONG=1 npx vitest run longrun   # długie testy (180 lat, ~40 min)
 
 1. `npm run fingerprint:record` na czystym drzewie.
 2. Zmiany. Czysty refactor = `npm run fingerprint` przechodzi; zmiana balansu/zachowania = odcisk się zmienia (to oczekiwane — powiedz o tym).
-3. UI nie jest objęte testami: sprawdź w przeglądarce (Playwright, `?autostart`), także konsolę.
+3. UI nie jest objęte `npm test`: uruchom `npm run smoke`; nowy panel / narzędzie / klawisz → dopisz do `scripts/smoke.mjs`.
 4. Martwe eksporty: nic ich nie wyłapuje automatycznie — przy usuwaniu funkcji sprawdź, czy nie osierociła innych.

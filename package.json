@@ -12,7 +12,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "fingerprint:record": "IG3_FP=1 vitest run fingerprint -u",
-    "fingerprint": "IG3_FP=1 vitest run fingerprint"
+    "fingerprint": "IG3_FP=1 vitest run fingerprint",
+    "smoke": "node scripts/smoke.mjs"
   },
   "devDependencies": {
     "typescript": "^7.0.2",
