@@ -20,6 +20,7 @@
  */
 import type { GameContext } from '../core/context';
 import type { GameState, TileIndex, Vehicle } from '../core/types';
+import { isHubCategory } from '../data/defs';
 import {
   LOAD_BAYS,
   LOAD_BAYS_HUB,
@@ -84,8 +85,7 @@ export function loadBays(ctx: GameContext, buildingId: number): number {
   const b = ctx.state.buildings[buildingId];
   const def = b ? ctx.data.buildings[b.typeId] : undefined;
   if (!def) return LOAD_BAYS;
-  const hub = def.category === 'warehouse' || def.category === 'station' || def.category === 'export';
-  return hub ? LOAD_BAYS_HUB : LOAD_BAYS;
+  return isHubCategory(def.category) ? LOAD_BAYS_HUB : LOAD_BAYS;
 }
 
 /**

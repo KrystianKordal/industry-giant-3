@@ -12,7 +12,7 @@
  */
 import type { GameContext } from '../core/context';
 import { TileFlag, type Building, type GameState, type ProductId, type TileIndex, type TransportMode } from '../core/types';
-import type { BuildingDef, ProductCategory } from '../data/defs';
+import { isHubCategory, type BuildingDef, type ProductCategory } from '../data/defs';
 import type { DataRegistry } from '../data/registry';
 import { buildingCapacity } from '../economy/stock';
 import { DEFAULT_CATCHMENT } from './constants';
@@ -21,8 +21,7 @@ import { DEFAULT_CATCHMENT } from './constants';
 export function stationModeOf(def: BuildingDef | undefined): TransportMode | null {
   if (!def) return null;
   if (def.stationMode) return def.stationMode;
-  const hubLike = def.category === 'station' || def.category === 'warehouse' || def.category === 'export';
-  if (!hubLike) return null;
+  if (!isHubCategory(def.category)) return null;
   if (def.requiresWater) return 'water';
   if (def.category !== 'station') return null;
   // Fallback for defs without stationMode: guess from the id.
@@ -144,7 +143,7 @@ export function stationsServing(ctx: GameContext, b: Building, mode: TransportMo
 const SHOP_CATEGORIES: ProductCategory[] = ['food', 'consumer', 'luxury', 'electronics'];
 
 export const isHub = (def: BuildingDef | undefined): boolean =>
-  !!def && (def.category === 'warehouse' || def.category === 'station' || def.category === 'export');
+  !!def && isHubCategory(def.category);
 
 export const isCompleted = (b: Building): boolean => b.constructionProgress >= 1;
 

@@ -1,11 +1,7 @@
 /**
- * Building buffers: effective capacity and which products a building takes in
- * or hands out. Logistics/UI/AI may use these (logistics has its own
- * equivalents in logistics/access.ts — keep semantics in sync):
- *  - producers (raw/factory/recycling/energy): unload into `input` (current recipe inputs),
- *    load from `output` (main outputs + byproducts)
- *  - shops: unload into `input` (def.sells ∩ shop.assortment)
- *  - warehouse/station/export: unload into / load from `storage`
+ * Building buffers: the effective per-product capacity (authoritative — used by
+ * production, logistics and, via services.economy.capacity, the UI). Which
+ * products a building takes in / hands out is decided by logistics/access.ts.
  */
 import type { GameContext } from '../core/context';
 import type { Building } from '../core/types';
@@ -17,4 +13,3 @@ export function buildingCapacity(ctx: GameContext, b: Building, def: BuildingDef
   return Math.round(def.capacity * buildingMod(ctx.state, b, def, 'capacity'));
 }
 
-export const isHubDef = (def: BuildingDef): boolean => def.category === 'warehouse' || def.category === 'station' || def.category === 'export';

@@ -5,6 +5,7 @@
  * These helpers only touch state (no events, no money). Gameplay entry points
  * with rules/costs/events live in services (ctx.services.economy.build …).
  */
+import { isHubCategory } from '../data/defs';
 import type { DataRegistry } from '../data/registry';
 import { forEachTileInRect, newId } from './util';
 import {
@@ -113,7 +114,7 @@ export function createBuildingRecord(
   const def = data.building(typeId);
   const { w, h } = footprintSize(def, rotation);
   const isShop = def.category === 'shop';
-  const isHub = def.category === 'warehouse' || def.category === 'station' || def.category === 'export';
+  const isHub = isHubCategory(def.category);
   return {
     id: newId(state, 'building'),
     typeId,

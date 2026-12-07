@@ -1,5 +1,5 @@
 import { Terrain, type EraId, type ProductId, type TerrainId } from '../core/types';
-import type { BuildingCategory, BuildingDef, BuildingUpgradeDef, ProductCategory } from './defs';
+import { isHubCategory, type BuildingCategory, type BuildingDef, type BuildingUpgradeDef, type ProductCategory } from './defs';
 import { PRODUCTS } from './products';
 import { LAND_BUILDABLE } from './terrain';
 
@@ -96,7 +96,7 @@ function def(
   if (!d.upgrades) {
     if (category === 'raw' || category === 'factory' || category === 'recycling') d.upgrades = producerUpgrades(cost, d.pollution);
     else if (category === 'shop') d.upgrades = shopUpgrades(cost);
-    else if (category === 'warehouse' || category === 'station' || category === 'export') d.upgrades = hubUpgrades(cost);
+    else if (isHubCategory(category)) d.upgrades = hubUpgrades(cost);
     else if (category === 'research') d.upgrades = labUpgrades(cost);
   }
   return d;

@@ -138,6 +138,12 @@ export type BuildingCategory =
   | 'export'
   | 'hq';
 
+/**
+ * Hubs keep goods for others: a `storage` buffer (instead of input/output), more
+ * loading bays, hub upgrades, hub settings (accept / reserve / limits).
+ */
+export const isHubCategory = (c: BuildingCategory): boolean => c === 'warehouse' || c === 'station' || c === 'export';
+
 export interface BuildingUpgradeDef {
   id: string;
   name: string;
