@@ -21,6 +21,8 @@ npm run build      # typecheck + build produkcyjny do katalogu dist/
 npm run preview    # podgląd zbudowanej wersji
 npm run typecheck  # tylko sprawdzenie typów
 npm test           # testy (Vitest)
+npm run smoke      # test UI w przeglądarce (wymaga Playwright z Chromium)
+npm run fingerprint:record && npm run fingerprint   # odcisk symulacji przed/po refactorze (patrz CLAUDE.md)
 ```
 
 Zbudowaną grę (`dist/`) można wystawić na dowolnym statycznym hostingu — ścieżki są względne.
